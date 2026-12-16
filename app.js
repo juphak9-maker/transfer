@@ -15,7 +15,7 @@ const SEED=[
 ['edu-apply','교육훈련(연수) 신청','2. (교육훈련)연수 신청',['공문과 수요 확인','신청 접수와 선정','교육기관에 신청','수료 후 실적 처리']],
 ['honor-pay','명예퇴직수당 및 특별수당','3. 명예퇴직수당 및 특별수당',['신청 접수','대상 요건 확인','수당 산정과 예산 확보','심사 결과에 따라 지급']],
 ['award','상훈','4. 상훈',['추천 대상자 파악','공적조서와 구비서류','공적심사','전수식 준비']]];
-const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',files:[],ops:[{y:'2025',t:''}],memo:{},del:false,pid:'',ord:0,u:0,...o};
+const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',files:[],ops:[{y:'2025',t:''}],memo:{},att:{},del:false,pid:'',ord:0,u:0,...o};
  if(!Array.isArray(t.steps))t.steps=(t.how||'').split('\n').map(s=>s.replace(/^\s*(·|\d+\.)\s*/,'').trim()).filter(Boolean).map(s=>{const i=s.indexOf(': ');return i>0?{t:s.slice(0,i),d:s.slice(i+2)}:{t:s.replace(/:$/,''),d:''}});return t};
 const S={tasks:Object.fromEntries(SEED.map(([id,title,dir,st,over],i)=>[id,blank(id,{title,ref:'폴더: '+dir,over:over||'',ord:i+1,steps:st.map(t=>({t,d:''}))})])),info:{gn:'',tel:'',date:'2027-01-01',etc:'',u:0}};
 const KEY='handover-v1',J=x=>JSON.parse(JSON.stringify(x));let cur=null,tab='steps',stepAt=0,edit=false;
@@ -56,9 +56,10 @@ async function save(){let ok=false;say('깃허브에 저장하는 중');
 /* 첨부파일: 파일마다 새 열쇠로 암호화해 files/에 올리고, 열쇠와 이름은 암호화된 본문에만 둔다 */
 const MAX=25*1048576,up=[],gone=new Set,hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),rnd=n=>crypto.getRandomValues(new Uint8Array(n)),FP=id=>'files/'+id+'.bin';
 const size=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB',aes=(k,u)=>crypto.subtle.importKey('raw',k,'AES-GCM',false,[u]);
-const allFiles=()=>Object.values(S.tasks).filter(t=>!t.del).flatMap(t=>[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])]);
+const box_=(t,k,mk)=>k=='t'?t:k[0]!='@'?t.steps[k]:mk?((t.att||={})[k.slice(1)]||={files:[]}):t.att?.[k.slice(1)],holders=t=>[t,...t.steps,...Object.values(t.att||{})];
+const allFiles=()=>Object.values(S.tasks).filter(t=>!t.del).flatMap(t=>holders(t).flatMap(o=>o.files||[]));
 const chips=(a,ed,o)=>(a||[]).map(f=>`<span class="fl"><button data-dl="${esc(f.id)}" title="내려받기"><b>${esc(f.n)}</b> <small>${size(f.s)}</small></button>${ed?`<button class="sq" data-fx="${esc(f.id)}" aria-label="${esc(f.n)} 첨부 빼기">✕</button>`:''}</span>`).join('')+(ed?up.filter(u=>u.o==o).map(u=>`<span class="fl wait">${esc(u.n)} 올리는 중</span>`).join(''):'');
-const paint=()=>document.querySelectorAll('#form_ [data-fl]').forEach(x=>{const t=T(),o=x.dataset.fl=='t'?t:t?.steps[x.dataset.fl];if(o)x.innerHTML=chips(o.files,true,o)});
+const paint=()=>document.querySelectorAll('#form_ [data-fl]').forEach(x=>{const t=T(),o=t&&box_(t,x.dataset.fl);if(o)x.innerHTML=chips(o.files,true,o)});
 function attach(list,o,t){for(const f of list){
   if(f.size>MAX){toast(`‘${f.name}’은(는) ${size(f.size)}라서 올릴 수 없습니다. 파일 하나에 25MB까지 됩니다.`);continue}
   const u={o,n:f.name};up.push(u);seq(async()=>{try{
@@ -108,7 +109,7 @@ const TABS=[['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
 const memo=t=>(t.memo?.[tab]||'').trim();
-function pane(t){const m=memo(t),b=body(t);return (m?`<div class="memo"><b>메모</b><div class="txt">${link(m)}</div></div>`:'')+(m&&b==none()?'':b)}
+function pane(t){const m=memo(t),b=body(t),f=t.att?.[tab]?.files,w=f?.length?`<div class="tabf"><h3>첨부파일</h3><div class="fls">${chips(f)}</div></div>`:'';return (m?`<div class="memo"><b>메모</b><div class="txt">${link(m)}</div></div>`:'')+((m||w)&&b==none()?'':b)+w}
 function body(t){
  if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}${s.files?.length?`<div class="fls">${chips(s.files)}</div>`:''}</div></details>`).join('')}</div>`:none();
  if(tab=='ops'){const a=t.ops.filter(r=>r.t.trim());return a.length?a.map(r=>`<section class="opv"><h3>${esc(opn(r))}</h3>${sheet(r.t)}</section>`).join(''):none()}
@@ -133,6 +134,7 @@ const area=(k,t,d,ph)=>`<div class="sec"><div><label class="t" for="f-${k}">${t}
 const rows=k=>T()[k].map((r,i)=>k=='ops'?`<div class="opr"><label><input data-r="ops" data-i="${i}" data-f="y" value="${esc(r.y)}" inputmode="numeric" aria-label="연도"> 년도</label><button class="sq" data-x="ops" data-i="${i}" aria-label="${esc(r.y)}년도 삭제">✕</button><textarea id="r-ops-${i}" data-r="ops" data-i="${i}" data-f="t" aria-label="${esc(opn(r))}" placeholder="예: 운영 횟수, 참여 인원, 집행 예산, 추진 결과">${esc(r.t)}</textarea></div>`:k=='steps'?`<div class="st"><b>${i+1}</b><input id="r-steps-${i}" data-r="steps" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="단계 이름" aria-label="${i+1}단계 이름"><button class="sq" data-up="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="sq" data-x="steps" data-i="${i}" aria-label="단계 삭제">✕</button><textarea data-r="steps" data-i="${i}" data-f="d" aria-label="${i+1}단계 설명" placeholder="언제, 어디서, 어떻게 하는지 적어 주세요">${esc(r.d)}</textarea><div class="fbar"><div class="fls" data-fl="${i}">${chips(r.files,true,r)}</div><button class="mini" data-pick="${i}">이 단계에 파일 추가</button></div></div>`
  :`<div class="row">${k=='sched'?`<select data-r="sched" data-i="${i}" data-f="m" aria-label="시기">${MON.map(m=>`<option${m==r.m?' selected':''}>${m}</option>`).join('')}</select>`:`<input type="date" data-r="open" data-i="${i}" data-f="d" value="${esc(r.d)}" aria-label="기한">`}<input id="r-${k}-${i}" data-r="${k}" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="${k=='sched'?'할 일':'남은 일과 다음 단계'}" aria-label="내용"><button class="sq" data-x="${k}" data-i="${i}" aria-label="줄 삭제">✕</button></div>`).join('');
 const block=(k,t,d,b)=>`<div class="sec"><div><span class="t">${t}</span><p class="mut">${d}</p></div><div><div id="rows-${k}">${rows(k)}</div><button data-n="${k}">${b}</button></div></div>`;
+const files=k=>{const o=box_(T(),k);return `<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="${k}">${o?chips(o.files,true,o):''}</div><button class="dropz" data-pick="${k}"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>${k=='@steps'?'단계 위에 놓으면 그 단계에 붙습니다. ':''}개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`};
 const note=k=>`<div class="sec"><div><label class="t" for="m-${k}">메모</label><p class="mut">적으면 이 탭의 맨 위에 보입니다.</p></div><div><textarea id="m-${k}" data-m="${k}" placeholder="후임자에게 따로 알려 줄 내용">${esc(T().memo?.[k])}</textarea></div></div>`;
 function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  return `<div class="split"><div id="form_"><div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)} &gt; 수정</p><h2>업무 내용 수정</h2></div><button class="main" data-a="view">수정 마치기</button></div>
@@ -143,23 +145,23 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +area('over','업무 소개','무슨 업무인지, 누구를 대상으로 하는지 한두 줄로 적습니다.','예: 관내 일반직 공무원을 대상으로 하는 ○○ 업무')
  +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
  +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
- +`<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="t">${chips(t.files,true,t)}</div><button class="dropz" data-pick="t"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>단계 위에 놓으면 그 단계에 붙습니다. 개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`
+ +files('t')
  +'</div><div class="frm" data-p="steps">'
- +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')+note('steps')
+ +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')+note('steps')+files('@steps')
  +'</div><div class="frm" data-p="ops">'
- +block('ops','운영 현황','그해에 실제로 어떻게 운영했는지 적습니다. 엑셀 표를 복사해 붙여 넣으면 표로 보입니다.','다른 연도 추가')+note('ops')
+ +block('ops','운영 현황','그해에 실제로 어떻게 운영했는지 적습니다. 엑셀 표를 복사해 붙여 넣으면 표로 보입니다.','다른 연도 추가')+note('ops')+files('@ops')
  +'</div><div class="frm" data-p="sched">'
- +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')+note('sched')
+ +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')+note('sched')+files('@sched')
  +'</div><div class="frm" data-p="open">'
- +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')+note('open')
+ +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')+note('open')+files('@open')
  +'</div><div class="frm" data-p="plan">'
- +area('plan','진행 상황과 계획','올해 어디까지 했고 앞으로 무엇을 해야 하는지 적습니다.','예: 2027년 계획은 1월 중 수립 예정')
+ +area('plan','진행 상황과 계획','올해 어디까지 했고 앞으로 무엇을 해야 하는지 적습니다.','예: 2027년 계획은 1월 중 수립 예정')+files('@plan')
  +'</div><div class="frm" data-p="issue">'
- +area('issue','주의할 점','실수하기 쉬운 부분이나 자주 받는 질문을 적습니다.','예: 마감 직전에 문의가 몰리므로 …')
+ +area('issue','주의할 점','실수하기 쉬운 부분이나 자주 받는 질문을 적습니다.','예: 마감 직전에 문의가 몰리므로 …')+files('@issue')
  +'</div><div class="foot" id="efoot"></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>r.t.trim()&&p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' ')));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>r.t.trim()&&p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' ')));Object.entries(t.att||{}).forEach(([k,o])=>o.files.forEach(f=>p(k,'첨부',f.n)));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
@@ -184,7 +186,7 @@ if(ADM){const L=$('#lnb');let g=null;
 if(ADM){const has=e=>e.dataTransfer?.types.includes('Files'),spot=e=>edit?e.target.closest?.('.st')||e.target.closest?.('#form_'):null;let on=null;const lit=x=>{if(on!=x){on?.classList.remove('over');on=x;x?.classList.add('over')}};
  addEventListener('dragover',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(x);e.dataTransfer.dropEffect=x?'copy':'none'});
  addEventListener('dragleave',e=>{if(!e.relatedTarget)lit(null)});
- addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],i<0?t:t.steps[i],t)})}
+ addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],box_(t,i<0?(etab=='base'?'t':'@'+etab):String(i),true),t)})}
 const focusTab=d=>{const k=d.r||d.k||d.m;if(TABS.some(x=>x[0]==k))tab=k;if(k=='steps')stepAt=+d.i};
 $('#v').addEventListener('focusin',e=>{if(edit&&e.target.matches('#v input,#v textarea,#v select')){focusTab(e.target.dataset);pre()}});
 $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;const d=b.dataset,t=T();
@@ -193,8 +195,8 @@ $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;
  if(d.e){etab=d.e;if(etab!='base')tab=etab;pre();const y=$('#etabs').getBoundingClientRect().top;if(y<0)scrollBy(0,y-16);return}
  if(d.ed){edit=true;etab='base';draw();const x=$('#f-'+d.ed);x.scrollIntoView({block:'center'});x.focus({preventScroll:true});return x.setSelectionRange(x.value.length,x.value.length)}
  if(d.dl)return download(d.dl,b);
- if(d.pick){const o=d.pick=='t'?t:t.steps[d.pick],i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>attach(i.files,o,t);return i.click()}
- if(d.fx){const o=[t,...t.steps].find(x=>x.files?.some(f=>f.id==d.fx)),i=o.files.findIndex(f=>f.id==d.fx),f=o.files.splice(i,1)[0];gone.add(f.id);ed();paint();pre();return toast(`‘${f.n}’ 첨부를 뺐습니다.`,'되돌리기',()=>{gone.delete(f.id);o.files.splice(i,0,f);touch(t);if(edit){paint();pre()}else draw()})}
+ if(d.pick){const o=box_(t,d.pick,true),i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>attach(i.files,o,t);return i.click()}
+ if(d.fx){const o=holders(t).find(x=>x.files?.some(f=>f.id==d.fx)),i=o.files.findIndex(f=>f.id==d.fx),f=o.files.splice(i,1)[0];gone.add(f.id);ed();paint();pre();return toast(`‘${f.n}’ 첨부를 뺐습니다.`,'되돌리기',()=>{gone.delete(f.id);o.files.splice(i,0,f);touch(t);if(edit){paint();pre()}else draw()})}
  if(b.id=='setpw'){const p=$('#npw').value.trim();if(p.length<8)return toast('비밀번호는 8자 이상으로 정해 주세요.');if(busy)return;const old=pass;b.disabled=true;(async()=>{try{const x=await pull();if(x)merge(await unlock(x,old))}catch(e){toast(why(e));return null}pass=p;return publish()})().then(ok=>{b.disabled=false;return ok}).then(ok=>{if(!ok){pass=old;return}if(get(box,'handover-pass'))put(box,'handover-pass',p);$('#npw')&&($('#npw').value='')});return}
  if(b.id=='lk')return copy(keyUrl(),'링크를 복사했습니다. 후임자에게 보내세요.');
  if(b.id=='out'){for(const s of [localStorage,sessionStorage])for(const k of ['handover-token','handover-pass',KEY])put(s,k,null);pub=JSON.stringify(S);return location.reload()}
