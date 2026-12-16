@@ -89,3 +89,17 @@ details .txt{max-width:88ch}
 .opv+.opv{margin-top:26px}.pst{overflow-x:auto;margin:8px 0}.pst table{border-top:2px solid var(--blue);width:100%;font-size:.8125rem;line-height:1.45}.pst th,.pst td{border:1px solid var(--line);padding:.35rem .6rem;vertical-align:middle}.pst th{text-align:center}.pst td[align=center]{text-align:center}.pst .sh{white-space:nowrap}.pst tbody tr:hover{background:var(--th)}
 .memo{background:light-dark(#fff8dc,#2c2815);border:1px solid light-dark(#eadb9c,#57501f);border-radius:3px;padding:12px 16px;margin-bottom:16px}.memo>b{display:block;font-size:.875rem;margin-bottom:2px}
 .tabf{margin-top:22px}.tabf:first-child{margin-top:0}
+
+/* 표 편집 */
+#form_ [data-p=ops] .sec:first-child{grid-template-columns:minmax(0,1fr)}.opr .xls{grid-column:1/-1}
+@media(min-width:1180px){.split:has([data-p=ops]:not([hidden])){grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}}
+.xt{table-layout:fixed}.pst table.xt{min-width:0;width:auto}.xt td,.xt th{white-space:pre-wrap;overflow-wrap:anywhere}
+.xl{margin:4px 0 18px}.xb{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.xs{overflow:auto;max-height:70vh;border:1px solid var(--line);padding-bottom:8px}
+.xg{table-layout:fixed;border:0;border-collapse:separate;border-spacing:0;font-size:.8125rem;line-height:1.45}.xg th,.xg td{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.xg th{position:relative;padding:2px;text-align:center;vertical-align:middle;font-weight:500;color:var(--mut);user-select:none;cursor:pointer;background:var(--th)}.xg td{padding:.35rem .6rem;vertical-align:middle;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);height:1.9rem;cursor:cell}.xg td.hd{background:var(--th);font-weight:600}.xg td.sel{background:var(--on)}.xg td:focus{outline:2px solid var(--blue);outline-offset:-2px;cursor:text}
+.cr,.rr{position:absolute;z-index:1;touch-action:none}.cr{top:0;right:-5px;width:10px;height:100%;cursor:col-resize}.rr{left:0;bottom:-5px;height:10px;width:100%;cursor:row-resize}.cr:hover,.rr:hover{background:var(--blue);opacity:.5}
+.rzc,.rzc *{cursor:col-resize!important;user-select:none}.rzr,.rzr *{cursor:row-resize!important;user-select:none}
+
+/* 첨부파일 설명 */
+.fls{flex-direction:column;align-items:stretch}.fl{display:flex;flex-wrap:wrap;align-items:center}.fl p{flex:1 1 100%;padding:0 14px 9px;margin:-4px 0 0;font-size:.875rem;color:var(--ink);white-space:pre-wrap}.fl input{flex:1 1 200px;width:auto;min-height:34px;margin:4px 6px}.fl>button:first-child{max-width:100%}.cb .fl,.tabf .fl,.txt .fl{border-width:0 0 1px;border-radius:0;background:none}.txt .fls,.tabf .fls{max-width:760px}.fbar .fls:not(:empty){flex:1 1 100%}
+.pst+.pst{margin-top:20px}
