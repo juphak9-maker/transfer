@@ -81,11 +81,12 @@ const sweep=()=>{for(const id of gone){gone.delete(id);seq(async()=>{if(allFiles
 const ed=()=>touch(T());
 
 const pd=s=>/^(\d+)-(\d+)-(\d+)$/.exec(s||''),kd=s=>{const m=pd(s);return m?`${m[1]}. ${+m[2]}. ${+m[3]}.`:'기한 없음'};
+const kdw=s=>{const m=pd(s);return kd(s)+(m?` (${'일월화수목금토'[new Date(+m[1],m[2]-1,+m[3]).getDay()]})`:'')};
 const opens=()=>live().flatMap(t=>t.open.filter(r=>r.t.trim()).map(r=>({...r,k:t}))).sort((a,b)=>(a.d||'9')<(b.d||'9')?-1:1);
 
 const sub=t=>par(t)?'<span class="sub" aria-hidden="true">└</span> ':'',trail=t=>(par(t)?esc(nm(par(t)))+' &gt; ':'')+esc(nm(t));
 const sn=t=>(t.star?'<span class="star">★</span> ':'')+esc(nm(t));
-const todo=o=>o.map(r=>`<button data-go="${esc(r.k.id)}" data-tab="open"><b class="due">${kd(r.d)}</b><span>${esc(r.t)}<small>${esc(nm(r.k))}</small></span></button>`).join('')||`<p class="mut">등록된 일이 없습니다.</p>`;
+const todo=o=>o.map(r=>`<button data-go="${esc(r.k.id)}" data-tab="open"><b class="due">${kdw(r.d)}</b><span>${esc(r.t)}<small>${esc(nm(r.k))}</small></span></button>`).join('')||`<p class="mut">등록된 일이 없습니다.</p>`;
 function home(){const l=live(),o=opens(),mo=new Date().getMonth()+1+'월',ms=l.flatMap(t=>t.sched.filter(r=>r.m==mo&&r.t.trim()).map(r=>[t,r.t]));
  return `<div class="head"><div><p class="path">담당 업무</p><h2>담당 업무 목록</h2></div>${canW?'<button id="add">업무 추가</button>':''}</div>
  <div class="cols"><div class="ca"><table class="lst"><thead><tr><th class="h">번호</th><th>업무명</th><th class="h">절차</th><th class="h">일정</th><th>남은 일</th>${ADM?'<th>작성한 설명</th>':''}</tr></thead><tbody>${l.map(t=>`<tr data-go="${esc(t.id)}"><td class="h">${par(t)?'':tops().indexOf(t)+1}</td><td class="l">${sub(t)}<button class="lk" data-go="${esc(t.id)}">${sn(t)}</button></td><td class="h">${t.steps.length}단계</td><td class="h">${t.sched.length||'-'}</td><td>${t.open.length?`<span class="due">${t.open.length}건</span>`:'-'}</td>${ADM?`<td>${t.steps.filter(s=>s.d.trim()).length} / ${t.steps.length}</td>`:''}</tr>`).join('')}</tbody></table>
@@ -162,7 +163,7 @@ function body(t){
  if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}${s.files?.length?`<div class="fls">${chips(s.files)}</div>`:''}</div></details>`).join('')}</div>`:none();
  if(tab=='ops'){const a=t.ops.filter(r=>r.t.trim()||r.tb?.some(filled));return a.length?a.map(r=>`<section class="opv"><h3>${esc(opn(r))}</h3>${sheet(r.t)}${(r.tb||[]).filter(filled).map(xlView).join('')}</section>`).join(''):none()}
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
- if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kd(r.d)}</span>`,r.t]));
+ if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kdw(r.d)}</span>`,r.t]));
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
 // 폴더 위치: 한 줄에 하나. "지침: \\서버\공유\인사" 처럼 앞에 이름을 붙일 수 있다
 const FI='<svg viewBox="0 0 20 16" width="18" height="15" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1H7l2 2.2h8.5A1.5 1.5 0 0 1 19 4.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 13.500z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
