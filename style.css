@@ -83,3 +83,7 @@ details .txt{max-width:88ch}
 .kv tbody th{width:1%;min-width:8.5rem;white-space:nowrap}.sec .t{white-space:nowrap}
 @media(min-width:701px){.sec,.split .sec{grid-template-columns:12.5rem minmax(0,1fr)}}
 @media(max-width:700px){.kv tbody th{min-width:0}}
+
+/* 운영 현황 */
+.opr{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:6px;margin-bottom:14px;align-items:center}.opr label{display:flex;gap:6px;align-items:center}.opr input{width:5.5rem}.opr textarea{grid-column:1/-1;min-height:120px;tab-size:12}
+.opv+.opv{margin-top:26px}.pst{overflow-x:auto;margin:8px 0}.pst table{border-top:2px solid var(--blue);width:auto;min-width:50%}.pst th,.pst td{border:1px solid var(--line);padding:.5rem .8rem}.pst th{text-align:center}
