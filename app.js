@@ -46,7 +46,7 @@ function status(){$('#see').href=keyUrl();if(!busy)changed()?say('아직 반영�
 function touch(o){o.u=Math.max(Date.now(),o.u+1);put(box,KEY,JSON.stringify(S));status()}
 let chain=Promise.resolve();const seq=f=>chain=chain.then(f,f);
 async function publish(){if(busy)return false;busy=true;$('#pub').disabled=true;say(up.length?'첨부파일을 먼저 올리는 중':'깃허브에 저장하는 중');return seq(save)}
-async function save(){let ok=false;say('깃허브에 저장하는 중');
+async function save(){let ok=false;for(const t of Object.values(S.tasks))if(t.pics?.length)t.pics=t.pics.filter(p=>(t.rich||'').includes(p.id)||(gone.add(p.id),false));say('깃허브에 저장하는 중');
  try{for(let n=0;;n++){const snap=JSON.stringify(S),body=await lock(S,pass);
    try{const r=await api('/contents/'+FILE,{method:'PUT',body:JSON.stringify({message:'인수인계 내용 수정',content:b64(enc.encode(body)),...(sha?{sha}:{})})});sha=r.content.sha;pub=snap;ok=true;break}
    catch(e){if(n||![409,422].includes(e.status))throw e;const t=await pull();if(t)merge(await unlock(t,pass))}}
@@ -57,15 +57,16 @@ async function save(){let ok=false;say('깃허브에 저장하는 중');
 const MAX=25*1048576,up=[],gone=new Set,hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),rnd=n=>crypto.getRandomValues(new Uint8Array(n)),FP=id=>'files/'+id+'.bin';
 const size=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB',aes=(k,u)=>crypto.subtle.importKey('raw',k,'AES-GCM',false,[u]);
 const box_=(t,k,mk)=>k=='t'?t:k[0]!='@'?t.steps[k]:mk?((t.att||={})[k.slice(1)]||={files:[]}):t.att?.[k.slice(1)],holders=t=>[t,...t.steps,...Object.values(t.att||{})];
-const allFiles=()=>Object.values(S.tasks).filter(t=>!t.del).flatMap(t=>holders(t).flatMap(o=>o.files||[]));
+const allFiles=()=>Object.values(S.tasks).filter(t=>!t.del).flatMap(t=>[...holders(t).flatMap(o=>o.files||[]),...(t.pics||[])]);
 const chips=(a,ed,o)=>(a||[]).map(f=>`<div class="fl"><button data-dl="${esc(f.id)}" title="내려받기"><b>${esc(f.n)}</b> <small>${size(f.s)}</small></button>${ed?`<input id="fd-${esc(f.id)}" data-fd="${esc(f.id)}" value="${esc(f.m)}" placeholder="이 파일에 대한 설명" aria-label="${esc(f.n)} 설명"><button class="sq" data-fx="${esc(f.id)}" aria-label="${esc(f.n)} 첨부 빼기">✕</button>`:(f.m||'').trim()?`<p>${link(f.m)}</p>`:''}</div>`).join('')+(ed?up.filter(u=>u.o==o).map(u=>`<div class="fl wait">${esc(u.n)} 올리는 중</div>`).join(''):'');
 const paint=()=>{const a=document.activeElement,id=a?.dataset?.fd&&a.id,p=id&&a.selectionStart;document.querySelectorAll('#form_ [data-fl]').forEach(x=>{const t=T(),o=t&&box_(t,x.dataset.fl);if(o)x.innerHTML=chips(o.files,true,o)});if(id){const n=$('#'+id);if(n){n.focus();n.setSelectionRange(p,p)}}};
+let picDrop=()=>false;
+async function putFile(raw,id,k,message){const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k,'encrypt'),raw)),all=new Uint8Array(12+c.length);all.set(iv);all.set(c,12);const body=JSON.stringify({message,content:b64(all)});for(let n=0;;n++)try{await api('/contents/'+FP(id),{method:'PUT',body});break}catch(e){if(n||e.status!=409)throw e}}
 function attach(list,o,t){for(const f of list){
   if(f.size>MAX){toast(`‘${f.name}’은(는) ${size(f.size)}라서 올릴 수 없습니다. 파일 하나에 25MB까지 됩니다.`);continue}
   const u={o,n:f.name};up.push(u);seq(async()=>{try{
     let raw;try{raw=await f.arrayBuffer()}catch{throw Error('dir')}
-    const id=hex(rnd(16)),k=rnd(32),iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k,'encrypt'),raw)),all=new Uint8Array(12+c.length);all.set(iv);all.set(c,12);
-    const body=JSON.stringify({message:'첨부파일 추가',content:b64(all)});for(let n=0;;n++)try{await api('/contents/'+FP(id),{method:'PUT',body});break}catch(e){if(n||e.status!=409)throw e}
+    const id=hex(rnd(16)),k=rnd(32);await putFile(raw,id,k,'첨부파일 추가');
     (o.files||=[]).push({id,n:f.name,s:f.size,k:b64(k)});touch(t);toast(`‘${f.name}’을(를) 첨부했습니다. ‘저장하고 반영’을 눌러야 후임자에게 보입니다.`)}
    catch(e){toast(`‘${f.name}’을(를) 올리지 못했습니다. `+(e.message=='dir'?'폴더는 압축 파일로 만들어 올려 주세요.':why(e)))}
    up.splice(up.indexOf(u),1);if(edit){paint();pre()}})}
@@ -141,8 +142,23 @@ const TABS=[['over','업무 설명',()=>0],['steps','처리 절차',t=>t.steps.l
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
 const memo=t=>(t.memo?.[tab]||'').trim();
+/* 업무 설명 서식: 허용한 태그와 값만 남긴 HTML을 t.rich에, 검색용 글자만 t.over에 둔다 */
+const PAL=[['#000000','기본'],['#c9302c','빨강'],['#1b5dab','파랑'],['#1e7d3c','초록'],['#b45309','주황'],['#6b7280','회색']],FS=[['2','작게'],['3','보통'],['5','크게'],['6','아주 크게']],PW=['25','50','75','100'],pic=new Map;
+const hexOf=c=>{c=(c||'').trim().toLowerCase();const m=/^rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(c);return m?'#'+m.slice(1,4).map(x=>(+x).toString(16).padStart(2,'0')).join(''):c};
+const clean=(h,view)=>{const w=n=>{if(n.nodeType==3)return view?link(n.data):esc(n.data);if(n.nodeType!=1)return'';const g=n.tagName,k=()=>[...n.childNodes].map(w).join('');
+  if(/^(SCRIPT|STYLE|TEMPLATE|IFRAME|OBJECT|SVG|MATH)$/i.test(g))return'';if(g=='BR')return'<br>';
+  if(g=='IMG'){const id=n.dataset.img||'';return/^[0-9a-f]{32}$/.test(id)?`<img data-img="${id}" data-w="${PW.includes(n.dataset.w)?n.dataset.w:'50'}" alt="업무 설명 사진"${pic.get(id)?.url?` src="${pic.get(id).url}"`:''}>`:''}
+  if(g=='DIV'||g=='P')return`<div>${k()||'<br>'}</div>`;if(g=='B'||g=='STRONG')return`<b>${k()}</b>`;if(g=='U')return`<u>${k()}</u>`;
+  let x=k();if(g=='FONT'||g=='SPAN'){const c=hexOf(n.getAttribute('color')||n.style.color),s=n.getAttribute('size'),a=(PAL.some(p=>p[0]==c)?` color="${c}"`:'')+(FS.some(f=>f[0]==s)?` size="${s}"`:'');if(a)x=`<font${a}>${x}</font>`;if(+n.style.fontWeight>=600||n.style.fontWeight=='bold')x=`<b>${x}</b>`}return x};
+ return[...new DOMParser().parseFromString(h,'text/html').body.childNodes].map(w).join('')};
+const plain=h=>{const d=new DOMParser().parseFromString(h,'text/html');d.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));d.querySelectorAll('div').forEach(b=>b.prepend('\n'));return d.body.textContent.replace(/\n{3,}/g,'\n\n').trim()||(d.querySelector('img')?'(사진)':'')};
+const toRich=x=>x?x.split('\n').map(l=>`<div>${esc(l)||'<br>'}</div>`).join(''):'';
+const rtEdit=()=>{const t=T();return`<div class="sec wide"><div><span class="t">업무 설명</span><p class="mut">글자를 끌어서 고른 뒤 버튼을 누르세요. 화면을 캡처해서 Ctrl + V로 붙여 넣어도 됩니다.</p></div><div><div class="rb" role="toolbar" aria-label="글자 꾸미기"><button class="mini" data-rt="bold"><b>굵게</b></button><button class="mini" data-rt="underline"><u>밑줄</u></button><span class="rg">${PAL.map(([c,n])=>`<button class="sw" data-rt="foreColor" data-v="${c}" title="${n}" aria-label="글자색 ${n}"><i class="${c=='#000000'?'k':''}" style="background:${c}"></i></button>`).join('')}</span><span class="rg">${FS.map(([s,n])=>`<button class="mini" data-rt="fontSize" data-v="${s}">${n}</button>`).join('')}</span><button class="mini" data-rt="removeFormat">서식 지우기</button><button class="mini" data-rt="pic">사진 넣기</button></div>
+ <div class="rb pb" hidden><span>고른 사진</span>${[['25','작게'],['50','중간'],['75','크게'],['100','꽉 차게']].map(([w,n])=>`<button class="mini" data-rt="w" data-v="${w}">${n}</button>`).join('')}<button class="mini" data-rt="del">사진 빼기</button></div>
+ <div class="rte rt" id="f-over" contenteditable="true" role="textbox" aria-multiline="true" aria-label="업무 설명" data-ph="이 업무는 무엇인가요?&#10;왜 하는 업무인가요? (관련 법령이나 지침)&#10;누구를 대상으로 하나요?&#10;담당자는 어떤 일을 하나요?">${t.rich?clean(t.rich):toRich(t.over)}</div></div></div>`};
 function pane(t){const m=memo(t),b=body(t),f=t.att?.[tab]?.files,w=f?.length?`<div class="tabf"><h3>첨부파일</h3><div class="fls">${chips(f)}</div></div>`:'';return (m?`<div class="memo"><b>메모</b><div class="txt">${link(m)}</div></div>`:'')+((m||w)&&b==none()?'':b)+w}
 function body(t){
+ if(tab=='over'&&t.rich)return `<div class="rt">${clean(t.rich,1)}</div>`;
  if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}${s.files?.length?`<div class="fls">${chips(s.files)}</div>`:''}</div></details>`).join('')}</div>`:none();
  if(tab=='ops'){const a=t.ops.filter(r=>r.t.trim()||r.tb?.some(filled));return a.length?a.map(r=>`<section class="opv"><h3>${esc(opn(r))}</h3>${sheet(r.t)}${(r.tb||[]).filter(filled).map(xlView).join('')}</section>`).join(''):none()}
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
@@ -183,7 +199,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
  +files('t')
  +'</div><div class="frm" data-p="over">'
- +area('over','업무 설명','이 업무를 처음 맡는 사람이 읽는다고 생각하고 적습니다.','이 업무는 무엇인가요?&#10;왜 하는 업무인가요? (관련 법령이나 지침)&#10;누구를 대상으로 하나요?&#10;담당자는 어떤 일을 하나요?')+files('@over')
+ +rtEdit()+files('@over')
  +'</div><div class="frm" data-p="steps">'
  +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')+note('steps')+files('@steps')
  +'</div><div class="frm" data-p="ops">'
@@ -211,7 +227,7 @@ addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))r
 let tt;function toast(m,act,fn){const e=$('#toast');e.textContent=m;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,7000)}
 
 $('#home').onclick=()=>{if(!document.body.classList.contains('lock'))nav('')};$('#gnb').onclick=e=>{const b=e.target.closest('button');if(b)nav(b.dataset.v)};$('#lnb').onclick=e=>{const b=e.target.closest('button');if(dragged){dragged=false;return}if(b)nav(b.dataset.go)};$('#pick').onchange=e=>nav(e.target.value);$('#q').oninput=()=>{edit=false;draw()};
-$('#v').oninput=e=>{if(e.target.closest?.('[data-q]'))return;const d=e.target.dataset,t=T();if(e.target.id=='f-pid'){t.pid=e.target.value;t.ord=1e6;touch(t);arrange(sibs(t));return draw()}if(d.fd){const f=holders(t).flatMap(o=>o.files||[]).find(f=>f.id==d.fd);if(f){f.m=e.target.value;ed()}}else if(d.m){(t.memo||={})[d.m]=e.target.value;ed()}else if(d.g){S.info[d.g]=e.target.value;touch(S.info)}else if(d.k){t[d.k]=e.target.value;ed();if(d.k=='title')lnb()}else if(d.r){t[d.r][d.i][d.f]=e.target.value;ed()}if(edit){focusTab(d);pre()}};
+$('#v').oninput=e=>{if(e.target.closest?.('[data-q],.rte'))return;const d=e.target.dataset,t=T();if(e.target.id=='f-pid'){t.pid=e.target.value;t.ord=1e6;touch(t);arrange(sibs(t));return draw()}if(d.fd){const f=holders(t).flatMap(o=>o.files||[]).find(f=>f.id==d.fd);if(f){f.m=e.target.value;ed()}}else if(d.m){(t.memo||={})[d.m]=e.target.value;ed()}else if(d.g){S.info[d.g]=e.target.value;touch(S.info)}else if(d.k){t[d.k]=e.target.value;ed();if(d.k=='title')lnb()}else if(d.r){t[d.r][d.i][d.f]=e.target.value;ed()}if(edit){focusTab(d);pre()}};
 let dragged=false;
 if(ADM){const L=$('#lnb');let g=null;
  const end=ok=>{if(!g)return;const {el,box,on}=g;g=null;document.body.classList.remove('drag');if(!on)return;el.classList.remove('lift');
@@ -224,7 +240,7 @@ if(ADM){const L=$('#lnb');let g=null;
 if(ADM){const has=e=>e.dataTransfer?.types.includes('Files'),spot=e=>edit?e.target.closest?.('.st')||e.target.closest?.('#form_'):null;let on=null;const lit=x=>{if(on!=x){on?.classList.remove('over');on=x;x?.classList.add('over')}};
  addEventListener('dragover',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(x);e.dataTransfer.dropEffect=x?'copy':'none'});
  addEventListener('dragleave',e=>{if(!e.relatedTarget)lit(null)});
- addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],box_(t,i<0?(etab=='base'?'t':'@'+etab):String(i),true),t)})}
+ addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(edit&&picDrop(e))return;if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],box_(t,i<0?(etab=='base'?'t':'@'+etab):String(i),true),t)})}
 const focusTab=d=>{const k=d.r||d.k||d.m;if(TABS.some(x=>x[0]==k))tab=k;if(k=='steps')stepAt=+d.i};
 $('#v').addEventListener('focusin',e=>{if(edit&&e.target.matches('#v input,#v textarea,#v select')){focusTab(e.target.dataset);pre()}});
 $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;const d=b.dataset,t=T();
@@ -301,6 +317,34 @@ if(ADM){const V=$('#v'),hist=new WeakMap;let xs=null,rz=null,press=false;
   else if(a=='sp'){const n=tb.m.filter(m=>!(m.r>=s.r0&&m.r<=s.r1&&m.c>=s.c0&&m.c<=s.c1));if(n.length==tb.m.length)return toast('합친 칸을 눌러 고른 뒤 누르세요.');snap(tb);tb.m=n}
   else{snap(tb);for(let r=s.r0;r<=s.r1;r++)for(let c=s.c0;c<=s.c1;c++)tb.c[r][c].a=a=='ac'?'center':'left'}
   repaint(b.i,b.j,!['al','ac'].includes(a))})}
+
+/* 사진: 화면에 나타나면 받아서 푼다 */
+const getFile=async f=>{const r=ADM?await fetch('https://api.github.com/repos/'+REPO+'/contents/'+FP(f.id),{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+token}}):await fetch(FP(f.id));if(!r.ok)throw 0;const a=new Uint8Array(await r.arrayBuffer());return crypto.subtle.decrypt({name:'AES-GCM',iv:a.subarray(0,12)},await aes(un64(f.k),'decrypt'),a.subarray(12))};
+const loadPic=id=>{let p=pic.get(id);if(p)return p.ready;const f=Object.values(S.tasks).flatMap(t=>t.pics||[]).find(x=>x.id==id);if(!f)return Promise.reject();p={url:''};p.ready=getFile(f).then(b=>p.url=URL.createObjectURL(new Blob([b],{type:f.ty})));p.ready.catch(()=>pic.delete(id));pic.set(id,p);return p.ready};
+new MutationObserver(()=>{for(const i of document.querySelectorAll('img[data-img]:not([src]):not(.no)')){i.classList.add('no');loadPic(i.dataset.img).then(u=>{i.src=u;i.classList.remove('no')},()=>{i.alt='사진을 불러오지 못했습니다. 잠시 뒤 새로고침하세요.'})}}).observe($('#v'),{childList:true,subtree:true});
+$('#v').addEventListener('click',e=>{const i=e.target.closest('.rt:not(.rte) img[src]');if(!i)return;const d=document.createElement('dialog');d.className='big_';d.innerHTML='<button class="mini">닫기</button>';const g=new Image;g.src=i.src;g.alt=i.alt;d.append(g);d.onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal()});
+if(ADM){const V=$('#v');let rg=null,sel=null;const ed_=()=>$('.rte');
+ const keep=()=>{const e=ed_();if(!e)return;const t=T(),h=clean(e.innerHTML),p=plain(h);t.rich=p?h:'';t.over=p;e.classList.toggle('mt',!p);ed();pre()};
+ const pick=i=>{document.querySelectorAll('.rte img.on').forEach(x=>x.classList.remove('on'));sel=i;i?.classList.add('on');const b=$('.pb');if(b){b.hidden=!i;b.querySelectorAll('[data-rt=w]').forEach(x=>x.setAttribute('aria-pressed',i?.dataset.w==x.dataset.v))}};
+ const back=()=>{const e=ed_();e.focus({preventScroll:true});const s=getSelection();if(rg&&e.contains(rg.startContainer)){s.removeAllRanges();s.addRange(rg)}else{const r=document.createRange();r.selectNodeContents(e);r.collapse(false);s.removeAllRanges();s.addRange(r)}};
+ document.addEventListener('selectionchange',()=>{const s=getSelection(),e=ed_();if(!e||!s.rangeCount||!e.contains(s.anchorNode))return;rg=s.getRangeAt(0).cloneRange();for(const k of ['bold','underline'])$(`[data-rt=${k}]`)?.setAttribute('aria-pressed',document.queryCommandState(k))});
+ // 사진은 긴 쪽 1600px로 줄이고 다시 저장한다(위치 정보 같은 사진 속 기록도 함께 지워진다)
+ const shrink=async f=>{const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(b.width*k));c.height=Math.max(1,Math.round(b.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(b,0,0,c.width,c.height);return new Promise((y,n)=>c.toBlob(z=>z?y(z):n(),'image/webp',.9))};
+ const addPics=async l=>{const t=T();for(const f of l){let b;try{b=await shrink(f)}catch{toast(`‘${f.name}’은(는) 사진으로 넣을 수 없습니다. JPG나 PNG 파일을 쓰세요.`);continue}
+  const id=hex(rnd(16)),k=rnd(32),url=URL.createObjectURL(b);pic.set(id,{url,ready:Promise.resolve(url)});if(T()!=t||!ed_())return;back();document.execCommand('insertHTML',false,`<img data-img="${id}" data-w="50" src="${url}" alt="업무 설명 사진">`);keep();
+  const u={o:null,n:f.name};up.push(u);seq(async()=>{try{await putFile(await b.arrayBuffer(),id,k,'사진 추가');(t.pics||=[]).push({id,n:f.name,s:b.size,ty:b.type,k:b64(k)});touch(t)}
+   catch(e){t.rich=clean(t.rich||'').replace(new RegExp(`<img data-img="${id}"[^>]*>`,'g'),'');t.over=plain(t.rich);touch(t);document.querySelectorAll(`img[data-img="${id}"]`).forEach(x=>x.remove());toast('사진을 올리지 못했습니다. '+why(e))}up.splice(up.indexOf(u),1)})}};
+ const isPic=f=>/^image\/(png|jpe?g|webp|gif|bmp)$/.test(f.type);
+ picDrop=e=>{const r=e.target.closest?.('.rte'),l=[...e.dataTransfer.files];if(!r||!l.length||!l.every(isPic))return false;const p=document.caretRangeFromPoint?.(e.clientX,e.clientY);if(p&&r.contains(p.startContainer))rg=p;addPics(l);return true};
+ V.addEventListener('mousedown',e=>{if(e.target.closest('.rb'))e.preventDefault()});
+ V.addEventListener('click',e=>{const i=e.target.closest('.rte img');if(i)return pick(i);const b=e.target.closest('[data-rt]');if(!b){if(e.target.closest('.rte'))pick(null);return}const k=b.dataset.rt,v=b.dataset.v;
+  if(k=='pic'){const x=document.createElement('input');x.type='file';x.accept='image/*';x.multiple=true;x.onchange=()=>addPics([...x.files]);return x.click()}
+  if(k=='w'){if(sel){sel.dataset.w=v;pick(sel);keep()}return}if(k=='del'){sel?.remove();pick(null);return keep()}
+  back();document.execCommand('styleWithCSS',false,false);document.execCommand(k,false,v);keep()});
+ V.addEventListener('input',e=>{if(e.target.closest?.('.rte'))keep()});
+ V.addEventListener('keydown',e=>{if(sel&&e.target.closest?.('.rte')&&(e.key=='Delete'||e.key=='Backspace')&&sel.isConnected){e.preventDefault();sel.remove();pick(null);keep()}else if(sel)pick(null)});
+ V.addEventListener('paste',e=>{if(!e.target.closest?.('.rte'))return;e.preventDefault();const x=e.clipboardData.getData('text/plain'),l=[...e.clipboardData.files].filter(isPic);if(x)document.execCommand('insertHTML',false,esc(x.replace(/\r/g,'')).replace(/\n/g,'<br>'));else if(l.length)addPics(l)});
+ V.addEventListener('focusin',e=>{if(e.target.closest?.('.rte'))document.execCommand('defaultParagraphSeparator',false,'div')})}
 
 /* 들어가기 */
 const open_=()=>{document.body.classList.remove('lock');tab=first(location.hash.slice(1));draw()};
