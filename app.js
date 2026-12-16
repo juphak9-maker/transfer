@@ -103,7 +103,7 @@ function pane(t){
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
 function task(pv){const t=T(),kv=(h,x,k)=>`<tr><th>${h}</th><td>${ADM&&!pv?`<button class="mini ed" data-ed="${k}" aria-label="${h} 수정">수정</button>`:''}<div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
- <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over,'over')}${kv('자료 위치',t.ref,'ref')}${kv('시스템·연락처',t.contact,'contact')}</table>
+ <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over,'over')}${kv('자료 위치',t.ref,'ref')}${kv('경기도교육청 담당부서',t.contact,'contact')}</table>
  ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over)}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
  <div class="ca"><div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div></div></div>`}
 const pre=()=>{const p=$('#prev');if(p)p.innerHTML='<p>후임자에게 보이는 화면</p>'+task(true)};
@@ -120,7 +120,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  <div class="sec"><div><label class="t" for="f-pid">상위 업무</label><p class="mut">고르면 그 업무 아래로 들어갑니다.</p></div><div><select id="f-pid" ${k?'disabled':''}><option value="">없음 (맨 위 단계)</option>${tops().filter(x=>x!=t).map(x=>`<option value="${esc(x.id)}"${par(t)==x?' selected':''}>${esc(nm(x))}</option>`).join('')}</select>${k?'<p class="mut">하위 업무가 있는 업무는 다른 업무 아래로 넣을 수 없습니다.</p>':''}</div></div>`
  +area('over','업무 소개','무슨 업무인지, 누구를 대상으로 하는지 한두 줄로 적습니다.','예: 관내 일반직 공무원을 대상으로 하는 ○○ 업무')
  +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
- +area('contact','시스템과 연락처','비밀번호와 주민등록번호는 적지 말고 따로 전달하세요.','예: ○○과 담당자, 내선번호')
+ +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
  +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')
  +`<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="t">${chips(t.files,true,t)}</div><button class="dropz" data-pick="t"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>단계 위에 놓으면 그 단계에 붙습니다. 개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`
  +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')
@@ -130,7 +130,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +'</div><div class="foot"><span></span><button class="main" data-a="view">수정 마치기</button></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','연락처',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
