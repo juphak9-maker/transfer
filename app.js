@@ -18,9 +18,8 @@ const SEED=[
 const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',del:false,ord:0,u:0,...o};
  if(!Array.isArray(t.steps))t.steps=(t.how||'').split('\n').map(s=>s.replace(/^\s*(·|\d+\.)\s*/,'').trim()).filter(Boolean).map(s=>{const i=s.indexOf(': ');return i>0?{t:s.slice(0,i),d:s.slice(i+2)}:{t:s.replace(/:$/,''),d:''}});return t};
 const S={tasks:Object.fromEntries(SEED.map(([id,title,dir,st,over],i)=>[id,blank(id,{title,ref:'폴더: '+dir,over:over||'',ord:i+1,steps:st.map(t=>({t,d:''}))})])),info:{gn:'',tel:'',date:'2027-01-01',etc:'',u:0}};
-const KEY='handover-v1',J=x=>JSON.parse(JSON.stringify(x));let cur=null,tab='steps',stepAt=0,edit=false,seen={};
+const KEY='handover-v1',J=x=>JSON.parse(JSON.stringify(x));let cur=null,tab='steps',stepAt=0,edit=false;
 const get=(s,k)=>{try{return s.getItem(k)}catch{return null}},put=(s,k,v)=>{try{v==null?s.removeItem(k):s.setItem(k,v);return true}catch{return false}};
-try{seen=JSON.parse(get(localStorage,'handover-seen'))||{}}catch{}
 // 업무마다 나중에 고친 쪽을 남긴다
 const merge=o=>{for(const t of Object.values(o?.tasks||{})){const c=S.tasks[t.id];if(!c||(t.u||0)>c.u)S.tasks[t.id]=blank(t.id,J(t))}if(o?.info&&(o.info.u||0)>S.info.u)Object.assign(S.info,J(o.info))};
 const live=()=>Object.values(S.tasks).filter(t=>!t.del).sort((a,b)=>a.ord-b.ord),nm=t=>t.title||'이름 없는 업무',T=()=>S.tasks[cur];
@@ -54,8 +53,8 @@ const sn=t=>(t.star?'<span class="star">★</span> ':'')+esc(nm(t));
 const todo=o=>o.map(r=>`<button data-go="${esc(r.k.id)}" data-tab="open"><b class="due">${kd(r.d)}</b><span>${esc(r.t)}<small>${esc(nm(r.k))}</small></span></button>`).join('')||`<p class="mut">등록된 일이 없습니다.</p>`;
 function home(){const l=live(),o=opens(),mo=new Date().getMonth()+1+'월',ms=l.flatMap(t=>t.sched.filter(r=>r.m==mo&&r.t.trim()).map(r=>[t,r.t]));
  return `<div class="head"><div><p class="path">담당 업무</p><h2>담당 업무 목록</h2></div>${canW?'<button id="add">업무 추가</button>':''}</div>
- <table class="lst"><thead><tr><th class="h">번호</th><th>업무명</th><th class="h">절차</th><th class="h">일정</th><th>남은 일</th><th>${ADM?'작성한 설명':'확인'}</th></tr></thead><tbody>${l.map((t,i)=>`<tr data-go="${esc(t.id)}"><td class="h">${i+1}</td><td class="l"><button class="lk" data-go="${esc(t.id)}">${sn(t)}</button></td><td class="h">${t.steps.length}단계</td><td class="h">${t.sched.length||'-'}</td><td>${t.open.length?`<span class="due">${t.open.length}건</span>`:'-'}</td><td>${ADM?t.steps.filter(s=>s.d.trim()).length+' / '+t.steps.length:seen[t.id]?'<span class="ok">확인</span>':'<span class="mut">미확인</span>'}</td></tr>`).join('')}</tbody></table>
- <p class="mut" style="margin:8px 0 28px"><span class="star">★</span> 중요 업무 · 전체 ${l.length}건${ADM?'':` 중 ${l.filter(t=>seen[t.id]).length}건 확인`}</p>
+ <table class="lst"><thead><tr><th class="h">번호</th><th>업무명</th><th class="h">절차</th><th class="h">일정</th><th>남은 일</th>${ADM?'<th>작성한 설명</th>':''}</tr></thead><tbody>${l.map((t,i)=>`<tr data-go="${esc(t.id)}"><td class="h">${i+1}</td><td class="l"><button class="lk" data-go="${esc(t.id)}">${sn(t)}</button></td><td class="h">${t.steps.length}단계</td><td class="h">${t.sched.length||'-'}</td><td>${t.open.length?`<span class="due">${t.open.length}건</span>`:'-'}</td>${ADM?`<td>${t.steps.filter(s=>s.d.trim()).length} / ${t.steps.length}</td>`:''}</tr>`).join('')}</tbody></table>
+ <p class="mut" style="margin:8px 0 28px"><span class="star">★</span> 중요 업무 · 전체 ${l.length}건</p>
  <div class="duo"><section><h3>먼저 챙길 일</h3><div class="pl">${todo(o.slice(0,5))}</div></section><section><h3>${mo} 일정</h3><div class="pl">${ms.map(([t,x])=>`<button data-go="${esc(t.id)}" data-tab="sched"><b>${mo}</b><span>${esc(x)}<small>${esc(nm(t))}</small></span></button>`).join('')||'<p class="mut">등록된 일정이 없습니다.</p>'}</div></section></div>`}
 const todos=()=>`<div class="head"><div><p class="path">남은 일</p><h2>남은 일 목록</h2></div></div><div class="pl">${todo(opens())}</div>${canW?'<p class="mut" style="margin-top:8px">업무를 열고 ‘수정’에서 남은 일을 적으면 기한이 빠른 순서로 모입니다.</p>':''}`;
 function about(){const I=S.info,m=pd(I.date),f=(k,l,ty,ph='')=>`<tr><th><label for="i-${k}">${l}</label></th><td>${canW?ty=='area'?`<textarea id="i-${k}" data-g="${k}">${esc(I[k])}</textarea>`:`<input id="i-${k}" data-g="${k}" type="${ty}" value="${esc(I[k])}" placeholder="${ph}">`:`<div class="txt">${ty=='date'?m?kd(I[k]):'-':link(I[k])||'-'}</div>`}</td></tr>`;
@@ -69,11 +68,10 @@ function pane(t){
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
  if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kd(r.d)}</span>`,r.t]));
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
-function task(pv){const t=T(),l=live(),nx=l[l.indexOf(t)+1],kv=(h,x)=>`<tr><th>${h}</th><td><div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
+function task(pv){const t=T(),kv=(h,x)=>`<tr><th>${h}</th><td><div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${esc(nm(t))}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
  <table class="kv">${kv('업무 소개',t.over)}${kv('자료 위치',t.ref)}${kv('시스템·연락처',t.contact)}</table>
- <div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div>
- ${ADM?'':`<div class="foot">${seen[cur]?'<button data-a="unseen">확인 취소</button>':'<span></span>'}<button class="main" data-a="next">${nx?'확인하고 다음 업무로':'확인하고 목록으로'}</button></div>`}`}
+ <div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div>`}
 const pre=()=>{const p=$('#prev');if(p)p.innerHTML='<p>후임자에게 보이는 화면</p>'+task(true)};
 
 const MON=['매월','분기별','수시',...Array.from({length:12},(_,i)=>i+1+'월')];
@@ -99,13 +97,12 @@ function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
  for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);p('steps','자료',t.ref);p('steps','연락처',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
-function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
+let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
  lnb();$('#v').innerHTML=q?found(q):cur?(edit?form():task()):h=='year'?year():h=='todo'?todos():h=='about'?about():home();if(edit)pre()}
-const lnb=()=>{const a=live(),h=location.hash.slice(1);$('#lnb').innerHTML='<h2>담당 업무</h2>'+a.map(t=>`<button data-go="${esc(t.id)}" aria-current="${t.id==cur}"><span>${sn(t)}</span><i>${!ADM&&seen[t.id]?'확인':''}</i></button>`).join('');$('#pick').innerHTML='<option value="">업무 바로 가기</option>'+a.map(t=>`<option value="${esc(t.id)}"${t.id==cur?' selected':''}>${esc(nm(t))}</option>`).join('');document.querySelectorAll('#gnb button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==(cur?'':h)?'page':'false'))};
+const lnb=()=>{const a=live(),h=location.hash.slice(1);$('#lnb').innerHTML='<h2>담당 업무</h2>'+a.map(t=>`<button data-go="${esc(t.id)}" aria-current="${t.id==cur}"><span>${sn(t)}</span></button>`).join('');$('#pick').innerHTML='<option value="">업무 바로 가기</option>'+a.map(t=>`<option value="${esc(t.id)}"${t.id==cur?' selected':''}>${esc(nm(t))}</option>`).join('');document.querySelectorAll('#gnb button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==(cur?'':h)?'page':'false'))};
 function nav(h,k='steps',e=false){$('#q').value='';tab=k||'steps';stepAt=0;edit=e;if(location.hash.slice(1)!=h)location.hash=h;draw();scrollTo(0,0)}
-addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))return;const h=location.hash.slice(1);if(h!=(cur||'')){if(S.tasks[h]){tab='steps';edit=false}draw();scrollTo(0,0)}});
+addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))return;const h=location.hash.slice(1);if(h!=shown){if(S.tasks[h]){tab='steps';edit=false}draw();scrollTo(0,0)}});
 let tt;function toast(m,act,fn){const e=$('#toast');e.textContent=m;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,7000)}
-const mark=(id,v)=>{if(v)seen[id]=1;else delete seen[id];try{localStorage.setItem('handover-seen',JSON.stringify(seen))}catch{}};
 
 $('#home').onclick=()=>{if(!document.body.classList.contains('lock'))nav('')};$('#gnb').onclick=e=>{const b=e.target.closest('button');if(b)nav(b.dataset.v)};$('#lnb').onclick=e=>{const b=e.target.closest('button');if(b)nav(b.dataset.go)};$('#pick').onchange=e=>nav(e.target.value);$('#q').oninput=()=>{edit=false;draw()};
 $('#v').oninput=e=>{const d=e.target.dataset,t=T();if(d.g){S.info[d.g]=e.target.value;touch(S.info)}else if(d.k){t[d.k]=e.target.value;ed()}else if(d.r){t[d.r][d.i][d.f]=e.target.value;ed()}if(edit){focusTab(d);pre()}};
@@ -121,7 +118,7 @@ $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;
  if(d.x){const r=t[d.x].splice(d.i,1)[0];ed();$('#rows-'+d.x).innerHTML=rows(d.x);pre();if(r.t||r.d)toast('한 줄을 지웠습니다.','되돌리기',()=>{t[d.x].splice(d.i,0,r);touch(t);draw()});return}
  if(d.up){const a=t.steps,i=+d.up;[a[i-1],a[i]]=[a[i],a[i-1]];ed();$('#rows-steps').innerHTML=rows('steps');return pre()}
  if(d.mv){const l=live(),i=l.indexOf(t);l.splice(i,1);l.splice(i+ +d.mv,0,t);l.forEach((x,n)=>{if(x.ord!=n+1){x.ord=n+1;touch(x)}});return draw()}
- const l=live(),A={edit(){edit=true;draw();scrollTo(0,0)},view(){edit=false;draw();scrollTo(0,0)},all(){nav('')},unseen(){mark(cur,0);draw()},next(){const n=l[l.indexOf(t)+1];mark(cur,1);nav(n?n.id:'')},star(){t.star=!t.star;ed();draw()},
+ const l=live(),A={edit(){edit=true;draw();scrollTo(0,0)},view(){edit=false;draw();scrollTo(0,0)},all(){nav('')},star(){t.star=!t.star;ed();draw()},
   rm(){t.del=true;ed();nav('');toast(`‘${nm(t)}’ 업무를 삭제했습니다.`,'되돌리기',()=>{t.del=false;touch(t);draw()})}};A[d.a]?.()};
 
 /* 들어가기 */
