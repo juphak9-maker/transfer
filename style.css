@@ -79,3 +79,7 @@ details .txt{max-width:88ch}
 .dropz{display:block;width:100%;border:2px dashed var(--line);padding:18px 14px;text-align:center}.fls:not(:empty)+.dropz{margin-top:8px}.dropz b{display:block;font-weight:600}.dropz small{color:var(--mut);font-size:.8125rem}.dropz:hover{border-color:var(--blue)}
 #form_.over .dropz{border-color:var(--blue);background:var(--on)}.st.over{outline:2px dashed var(--blue);outline-offset:4px;background:var(--on)}
 .ed{float:right;margin:-3px 0 0 10px}
+/* 항목 이름은 한 줄로 */
+.kv tbody th{width:1%;min-width:8.5rem;white-space:nowrap}.sec .t{white-space:nowrap}
+@media(min-width:701px){.sec,.split .sec{grid-template-columns:12.5rem minmax(0,1fr)}}
+@media(max-width:700px){.kv tbody th{min-width:0}}
