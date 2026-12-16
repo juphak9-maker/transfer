@@ -109,7 +109,7 @@ details .txt{max-width:88ch}
 /* 폴더 위치: 항상 한 줄. 자리가 모자라면 앞쪽 폴더 이름부터 줄인다 */
 .pth{display:flex;gap:10px;align-items:center;white-space:nowrap}.pth+.pth{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.pth .mini{flex:none}.pn{flex:none;color:var(--mut);font-weight:500}.pn::after{content:":"}
 .pf{display:flex;gap:8px;align-items:center;flex:0 1 auto;min-width:0}.pf svg{flex:none;color:var(--link)}.pf>span{display:flex;min-width:0}.pf>span>span{flex:0 1 auto;min-width:1.4em;overflow:hidden;text-overflow:ellipsis}.pf i{flex:none;font-style:normal;color:var(--mut);margin:0 6px}.pf>span>.pe{flex:0 .02 auto;font-weight:700}
-.top_{margin-bottom:26px}.top_ table{table-layout:fixed}.kv.kv tbody th{width:12.5rem}.task .cb>h3:first-child{margin-top:0!important}.task.solo .cb{display:none}
-@container(min-width:1000px){.cols.task.solo{grid-template-columns:minmax(0,1fr)}}
-@container(max-width:999px){.task .cb{margin-bottom:22px}.task.solo .cb{margin:0}}
-@container(max-width:520px){.top_ .kv,.top_ .kv tbody,.top_ .kv tr,.top_ .kv th,.top_ .kv td{display:block;width:auto}.top_ .kv th{border-bottom:0;padding-block:6px}.kv.kv tbody th{width:auto}}
+/* 업무 화면 오른쪽의 작은 정보 칸: 이름은 위, 내용은 아래 */
+.side,.side tbody,.side tr,.side th,.side td{display:block;width:auto}.side{font-size:.8125rem;line-height:1.5}.side tr{border-bottom:1px solid var(--line);padding:.55rem .1rem .65rem}.side.side tbody th,.side.side td{border:0;background:none;padding:0;width:auto}.side.side tbody th{color:var(--mut);font-weight:600;font-size:.75rem;margin-bottom:3px}.side .mini{min-height:26px;padding:1px 8px;font-size:.75rem}.side .ed{margin:-22px 0 0 10px}.side .pth{gap:8px}.side .pth+.pth{margin-top:5px;padding-top:5px}.side .pf{flex:1 1 auto;gap:6px}.side .pf svg{width:15px}.side .pf i{margin:0 4px}
+@container(max-width:999px){.task .cb{margin-bottom:22px}}
+.side.side td{position:relative}.side .ed{float:none;position:absolute;right:0;top:-27px;margin:0}
