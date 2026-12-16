@@ -105,3 +105,6 @@ details .txt{max-width:88ch}
 .pst+.pst{margin-top:20px}
 [data-p=over] #f-over{min-height:15rem}
 .tabs button{padding-inline:13px}
+
+/* 폴더 위치 */
+.pth{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.pth+.pth{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}.pn{flex:1 1 100%;font-size:.875rem;color:var(--mut);font-weight:500}.pf{display:flex;gap:8px;flex:1 1 180px}.pf svg{flex:none;margin-top:5px;color:var(--link)}.pf i{font-style:normal;color:var(--mut);margin:0 6px}.pe{font-weight:700}

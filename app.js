@@ -148,9 +148,15 @@ function body(t){
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
  if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kd(r.d)}</span>`,r.t]));
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
-function task(pv){const t=T(),kv=(h,x,k)=>`<tr><th>${h}</th><td>${ADM&&!pv?`<button class="mini ed" data-ed="${k}" aria-label="${h} 수정">수정</button>`:''}<div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
+// 폴더 위치: 한 줄에 하나. "지침: \\서버\공유\인사" 처럼 앞에 이름을 붙일 수 있다
+const FI='<svg viewBox="0 0 20 16" width="18" height="15" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1H7l2 2.2h8.5A1.5 1.5 0 0 1 19 4.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 13.500z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
+const paths=x=>x.replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{if(/^https:\/\//.test(l))return`<p class="txt">${link(l)}</p>`;
+ const m=/^(.{2,20}?)\s*[:：]\s+(.+)$/.exec(l),name=m&&m[1]!='폴더'?m[1]:'';let p=(m?m[2]:l).trim().replace(/^["“](.*)["”]$/,'$1').replace(/^file:\/+/i,'');
+ const real=/^([A-Za-z]:[\\/]|\\\\)/.test(p);if(/^[A-Za-z]:\//.test(p))p=p.replace(/\//g,'\\');const a=real?(p.startsWith('\\\\')?p.slice(2):p).split('\\').filter(Boolean):p.split(/\s*[>›]\s*/).filter(Boolean);
+ return `<div class="pth">${name?`<b class="pn">${esc(name)}</b>`:''}<div class="pf">${FI}<span>${a.map((y,i)=>`<span class="${i==a.length-1?'pe':''}">${esc(y)}</span>`).join('<i>›</i>')}</span></div>${real?`<button class="mini" data-cp="${esc(p)}">폴더 경로 복사</button>`:''}</div>`}).join('');
+function task(pv){const t=T(),kv=(h,x,k,f=link)=>`<tr><th>${h}</th><td>${ADM&&!pv?`<button class="mini ed" data-ed="${k}" aria-label="${h} 수정">수정</button>`:''}<div${f==link?' class="txt"':''}>${x.trim()?f(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
- <div class="cols task"><aside class="cb"><table class="kv">${kv('자료 위치',t.ref,'ref')}${kv('경기도교육청 담당부서',t.contact,'contact')}</table>
+ <div class="cols task"><aside class="cb"><table class="kv">${kv('폴더 위치',t.ref,'ref',paths)}${kv('경기도교육청 담당부서',t.contact,'contact')}</table>
  ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over.trim().split('\n')[0])}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
  <div class="ca"><div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${typeof n=='function'?esc(n(t)):n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div></div></div>`}
 // 수정 화면 탭: 기본 정보 + 보는 화면과 같은 순서
@@ -174,7 +180,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  <div class="tabs" id="etabs" role="tablist" aria-label="수정할 항목"></div>
  <div class="frm" data-p="base"><div class="sec"><div><label class="t" for="f-title">업무명</label></div><div><input id="f-title" data-k="title" value="${esc(t.title)}" placeholder="업무명"></div></div>
  <div class="sec"><div><label class="t" for="f-pid">상위 업무</label><p class="mut">고르면 그 업무 아래로 들어갑니다.</p></div><div><select id="f-pid" ${k?'disabled':''}><option value="">없음 (맨 위 단계)</option>${tops().filter(x=>x!=t).map(x=>`<option value="${esc(x.id)}"${par(t)==x?' selected':''}>${esc(nm(x))}</option>`).join('')}</select>${k?'<p class="mut">하위 업무가 있는 업무는 다른 업무 아래로 넣을 수 없습니다.</p>':''}</div></div>`
- +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
+ +area('ref','폴더 위치','파일 탐색기에서 폴더를 <b>Shift + 오른쪽 클릭 → 경로로 복사</b>한 뒤 여기에 붙여 넣으세요. 폴더가 여러 개면 한 줄에 하나씩 적습니다.','D:\\인사\\호봉&#10;지침: \\\\서버이름\\공유폴더\\인사\\지침')
  +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
  +files('t')
  +'</div><div class="frm" data-p="over">'
@@ -194,7 +200,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +'</div><div class="foot" id="efoot"></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p(t.over.trim()?'over':'steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>{if(r.t.trim())p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' '));(r.tb||[]).forEach(b=>b.c.forEach(x=>p('ops','표',x.map(y=>y.t).filter(Boolean).join(' '))))});Object.entries(t.att||{}).forEach(([k,o])=>o.files.forEach(f=>p(k,'첨부',f.n+' '+(f.m||''))));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n+' '+(f.m||'')));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p(t.over.trim()?'over':'steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>{if(r.t.trim())p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' '));(r.tb||[]).forEach(b=>b.c.forEach(x=>p('ops','표',x.map(y=>y.t).filter(Boolean).join(' '))))});Object.entries(t.att||{}).forEach(([k,o])=>o.files.forEach(f=>p(k,'첨부',f.n+' '+(f.m||''))));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n+' '+(f.m||'')));p('steps','폴더',t.ref);p('steps','담당부서',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
@@ -226,6 +232,7 @@ $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;
  if(d.go)return nav(d.go,d.tab);
  if(d.t){tab=d.t;if(edit)etab=tab;return edit?pre():draw()}
  if(d.e){etab=d.e;if(etab!='base')tab=etab;pre();const y=$('#etabs').getBoundingClientRect().top;if(y<0)scrollBy(0,y-16);return}
+ if(d.cp)return copy(d.cp,'복사했습니다. 파일 탐색기 주소창에 붙여 넣고 Enter를 누르세요.');
  if(d.ed){edit=true;etab='base';draw();const x=$('#f-'+d.ed);x.scrollIntoView({block:'center'});x.focus({preventScroll:true});return x.setSelectionRange(x.value.length,x.value.length)}
  if(d.dl)return download(d.dl,b);
  if(d.pick){const o=box_(t,d.pick,true),i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>attach(i.files,o,t);return i.click()}
