@@ -103,3 +103,5 @@ details .txt{max-width:88ch}
 /* 첨부파일 설명 */
 .fls{flex-direction:column;align-items:stretch}.fl{display:flex;flex-wrap:wrap;align-items:center}.fl p{flex:1 1 100%;padding:0 14px 9px;margin:-4px 0 0;font-size:.875rem;color:var(--ink);white-space:pre-wrap}.fl input{flex:1 1 200px;width:auto;min-height:34px;margin:4px 6px}.fl>button:first-child{max-width:100%}.cb .fl,.tabf .fl,.txt .fl{border-width:0 0 1px;border-radius:0;background:none}.txt .fls,.tabf .fls{max-width:760px}.fbar .fls:not(:empty){flex:1 1 100%}
 .pst+.pst{margin-top:20px}
+[data-p=over] #f-over{min-height:15rem}
+.tabs button{padding-inline:13px}

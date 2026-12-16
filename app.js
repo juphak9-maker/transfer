@@ -135,7 +135,9 @@ const XB=[['up','위에 행 추가'],['down','아래에 행 추가'],['lt','왼�
 const xlEdit=(tb,i,j)=>{const {at,hid}=cov(tb);return `<div class="xl" data-oi="${i}" data-tj="${j}"><div class="xb">${XB.map(([k,n])=>`<button class="mini" data-xc="${k}">${k=='hd'?`제목 줄: ${tb.hd}줄`:n}</button>`).join('')}</div>
  <div class="xs"><table class="xg" style="width:${rem(sum(tb.w)+34)}"><colgroup><col style="width:${rem(34)}">${tb.w.map(w=>`<col style="width:${rem(w)}">`).join('')}</colgroup><tr><th></th>${tb.w.map((_,c)=>`<th data-cs="${c}">${ABC(c)}<i class="cr" data-cr="${c}"></i></th>`).join('')}</tr>${tb.c.map((r,y)=>`<tr${tb.h[y]?` style="height:${rem(tb.h[y])}"`:''}><th data-rs="${y}">${y+1}<i class="rr" data-rr="${y}"></i></th>${r.map((x,c)=>{const k=y+','+c;return hid.has(k)?'':`<td data-q="${k}"${spanA(at[k])} contenteditable="plaintext-only" role="textbox" aria-label="${ABC(c)}${y+1}" class="${y<tb.hd?'hd':''}" style="text-align:${x.a||(y<tb.hd?'center':'left')}">${esc(x.t)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`};
 const xlAll=(r,i)=>`<div class="xls">${(r.tb||[]).map((tb,j)=>xlEdit(tb,i,j)).join('')}<div class="acts"><button data-xc="new" data-oi="${i}">표 추가</button>${r.t.includes('\t')?`<button class="main" data-xc="cv" data-oi="${i}">위에 붙여 넣은 표를 편집하기</button>`:''}</div></div>`;
-const TABS=[['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['plan','진행 상황과 계획',()=>0],['issue','주의할 점',()=>0]];
+// 업무를 열면 설명부터 보이고, 설명이 비어 있으면 처리 절차부터 보인다
+const first=id=>S.tasks[id]?.over?.trim()?'over':'steps';
+const TABS=[['over','업무 설명',()=>0],['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['plan','진행 상황과 계획',()=>0],['issue','주의할 점',()=>0]];
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
 const memo=t=>(t.memo?.[tab]||'').trim();
@@ -148,8 +150,8 @@ function body(t){
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
 function task(pv){const t=T(),kv=(h,x,k)=>`<tr><th>${h}</th><td>${ADM&&!pv?`<button class="mini ed" data-ed="${k}" aria-label="${h} 수정">수정</button>`:''}<div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
- <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over,'over')}${kv('자료 위치',t.ref,'ref')}${kv('경기도교육청 담당부서',t.contact,'contact')}</table>
- ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over)}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
+ <div class="cols task"><aside class="cb"><table class="kv">${kv('자료 위치',t.ref,'ref')}${kv('경기도교육청 담당부서',t.contact,'contact')}</table>
+ ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over.trim().split('\n')[0])}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
  <div class="ca"><div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${typeof n=='function'?esc(n(t)):n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div></div></div>`}
 // 수정 화면 탭: 기본 정보 + 보는 화면과 같은 순서
 let etab='base';const ETABS=()=>[['base','기본 정보'],...TABS.map(([k,n,c])=>[k,(typeof n=='function'?n(T()):n)+(c(T())?` (${c(T())})`:'')])];
@@ -172,10 +174,11 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  <div class="tabs" id="etabs" role="tablist" aria-label="수정할 항목"></div>
  <div class="frm" data-p="base"><div class="sec"><div><label class="t" for="f-title">업무명</label></div><div><input id="f-title" data-k="title" value="${esc(t.title)}" placeholder="업무명"></div></div>
  <div class="sec"><div><label class="t" for="f-pid">상위 업무</label><p class="mut">고르면 그 업무 아래로 들어갑니다.</p></div><div><select id="f-pid" ${k?'disabled':''}><option value="">없음 (맨 위 단계)</option>${tops().filter(x=>x!=t).map(x=>`<option value="${esc(x.id)}"${par(t)==x?' selected':''}>${esc(nm(x))}</option>`).join('')}</select>${k?'<p class="mut">하위 업무가 있는 업무는 다른 업무 아래로 넣을 수 없습니다.</p>':''}</div></div>`
- +area('over','업무 소개','무슨 업무인지, 누구를 대상으로 하는지 한두 줄로 적습니다.','예: 관내 일반직 공무원을 대상으로 하는 ○○ 업무')
  +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
  +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
  +files('t')
+ +'</div><div class="frm" data-p="over">'
+ +area('over','업무 설명','이 업무를 처음 맡는 사람이 읽는다고 생각하고 적습니다.','이 업무는 무엇인가요?&#10;왜 하는 업무인가요? (관련 법령이나 지침)&#10;누구를 대상으로 하나요?&#10;담당자는 어떤 일을 하나요?')+files('@over')
  +'</div><div class="frm" data-p="steps">'
  +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')+note('steps')+files('@steps')
  +'</div><div class="frm" data-p="ops">'
@@ -191,15 +194,15 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +'</div><div class="foot" id="efoot"></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>{if(r.t.trim())p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' '));(r.tb||[]).forEach(b=>b.c.forEach(x=>p('ops','표',x.map(y=>y.t).filter(Boolean).join(' '))))});Object.entries(t.att||{}).forEach(([k,o])=>o.files.forEach(f=>p(k,'첨부',f.n+' '+(f.m||''))));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n+' '+(f.m||'')));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p(t.over.trim()?'over':'steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>{if(r.t.trim())p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' '));(r.tb||[]).forEach(b=>b.c.forEach(x=>p('ops','표',x.map(y=>y.t).filter(Boolean).join(' '))))});Object.entries(t.att||{}).forEach(([k,o])=>o.files.forEach(f=>p(k,'첨부',f.n+' '+(f.m||''))));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n+' '+(f.m||'')));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
  lnb();$('#v').innerHTML=q?found(q):cur?(edit?form():task()):h=='year'?year():h=='todo'?todos():h=='about'?about():home();if(edit)pre()}
 const lnb=()=>{const a=live(),h=location.hash.slice(1);const row=t=>`<button data-go="${esc(t.id)}" aria-current="${t.id==cur}"${par(t)?' class="kid"':''}><span>${sub(t)}${sn(t)}</span>${ADM?'<i class="grip" aria-hidden="true"></i>':''}</button>`;
  $('#lnb').innerHTML='<h2>담당 업무</h2>'+(ADM?'<p class="mut tip">끌어서 순서를 바꿀 수 있습니다.</p>':'')+`<div class="grps">${tops().map(p=>`<div class="grp" data-id="${esc(p.id)}">${row(p)}<div class="kids">${kids(p).map(k=>`<div data-id="${esc(k.id)}">${row(k)}</div>`).join('')}</div></div>`).join('')}</div>`;$('#pick').innerHTML='<option value="">업무 바로 가기</option>'+a.map(t=>`<option value="${esc(t.id)}"${t.id==cur?' selected':''}>${par(t)?'└ ':''}${esc(nm(t))}</option>`).join('');document.querySelectorAll('#gnb button').forEach(b=>b.setAttribute('aria-current',b.dataset.v==(cur?'':h)?'page':'false'))};
-function nav(h,k='steps',e=false){$('#q').value='';tab=k||'steps';stepAt=0;edit=e;if(location.hash.slice(1)!=h)location.hash=h;draw();scrollTo(0,0)}
-addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))return;const h=location.hash.slice(1);if(h!=shown){if(S.tasks[h]){tab='steps';edit=false}draw();scrollTo(0,0)}});
+function nav(h,k='',e=false){$('#q').value='';tab=k||first(h);stepAt=0;edit=e;if(location.hash.slice(1)!=h)location.hash=h;draw();scrollTo(0,0)}
+addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))return;const h=location.hash.slice(1);if(h!=shown){if(S.tasks[h]){tab=first(h);edit=false}draw();scrollTo(0,0)}});
 let tt;function toast(m,act,fn){const e=$('#toast');e.textContent=m;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,7000)}
 
 $('#home').onclick=()=>{if(!document.body.classList.contains('lock'))nav('')};$('#gnb').onclick=e=>{const b=e.target.closest('button');if(b)nav(b.dataset.v)};$('#lnb').onclick=e=>{const b=e.target.closest('button');if(dragged){dragged=false;return}if(b)nav(b.dataset.go)};$('#pick').onchange=e=>nav(e.target.value);$('#q').oninput=()=>{edit=false;draw()};
@@ -294,7 +297,7 @@ if(ADM){const V=$('#v'),hist=new WeakMap;let xs=null,rz=null,press=false;
   repaint(b.i,b.j,!['al','ac'].includes(a))})}
 
 /* 들어가기 */
-const open_=()=>{document.body.classList.remove('lock');draw()};
+const open_=()=>{document.body.classList.remove('lock');tab=first(location.hash.slice(1));draw()};
 const TOK='https://github.com/settings/personal-access-tokens/new?name=transfer-admin&description=%EC%97%85%EB%AC%B4+%EC%9D%B8%EC%88%98%EC%9D%B8%EA%B3%84+%EA%B4%80%EB%A6%AC%EC%9E%90+%EC%B0%BD&target_name=juphak9-maker&expires_in=90&contents=write';
 async function admin(){
  const ts=[localStorage,sessionStorage].find(s=>get(s,'handover-token'));
