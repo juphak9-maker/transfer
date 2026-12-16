@@ -172,13 +172,14 @@ async function viewer(){let x;
  $('#gate').onsubmit=async e=>{e.preventDefault();const b=$('#gate button'),p=$('#pw').value.trim(),k=$('#keep').checked;b.disabled=true;try{await go(p);if(k)put(localStorage,'handover-view',p)}catch{$('#err').textContent='비밀번호가 맞지 않습니다.';b.disabled=false}};$('#pw').focus()}
 /* 바로가기: 설치(브라우저가 지원할 때) 또는 바탕화면 바로가기 명령 */
 if(!ADM){let ask=null,br='edge';const D=$('#sc'),EXE={edge:'"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"',chrome:'"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"'};
- const cmd=()=>{$('#cmd').value=`${EXE[br]} --app=${keyUrl('?w=1')} --start-maximized`;D.querySelectorAll('[data-br]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.br==br))};
+ const cmd=()=>{$('#cmd').value=`${EXE[br]} --app=${keyUrl('?w=2')} --start-maximized`;D.querySelectorAll('[data-br]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.br==br))};
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#inst').hidden=false});addEventListener('appinstalled',()=>{ask=null;$('#inst').hidden=true;D.close();toast('바로가기를 만들었습니다.')});
  $('#mk').onclick=()=>{cmd();D.showModal()};$('#scx').onclick=()=>D.close();
  $('#insb').onclick=async()=>{if(!ask)return;const a=ask;ask=null;$('#inst').hidden=true;await a.prompt()};
  $('#pop').onclick=()=>{const w=open(keyUrl(),'handover',`popup,left=${screen.availLeft||0},top=${screen.availTop||0},width=${screen.availWidth},height=${screen.availHeight}`);if(w)D.close();else toast('새 창이 막혔습니다. 주소창 오른쪽에서 팝업을 허용해 주세요.')};
  D.onclick=e=>{const b=e.target.closest('[data-br]');if(b){br=b.dataset.br;cmd()}};
  $('#cpy').onclick=()=>{$('#cmd').select();navigator.clipboard.writeText($('#cmd').value).then(()=>$('#cpy').textContent='복사됨',()=>$('#cpy').textContent='Ctrl+C로 복사하세요')};
- if(new URLSearchParams(location.search).get('w')){const f=()=>{if(outerWidth<screen.availWidth-20||outerHeight<screen.availHeight-20)try{moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight)}catch{}};f();setTimeout(f,300)}}
+ // 브라우저가 이미 켜져 있으면 --start-maximized가 무시되므로, 바로가기 창은 열리자마자 스스로 화면 크기로 커진다
+ if(new URLSearchParams(location.search).get('w')||matchMedia('(display-mode:standalone)').matches){const f=()=>{if(outerWidth<screen.availWidth-20||outerHeight<screen.availHeight-20)try{moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight)}catch{}};for(const n of [0,150,500,1200])setTimeout(f,n)}}
 if(ADM){$('#pub').onclick=publish;addEventListener('beforeunload',e=>{if(!document.body.classList.contains('lock')&&changed())e.preventDefault()});admin()}else viewer();
 }
