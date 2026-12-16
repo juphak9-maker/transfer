@@ -15,7 +15,7 @@ const SEED=[
 ['edu-apply','교육훈련(연수) 신청','2. (교육훈련)연수 신청',['공문과 수요 확인','신청 접수와 선정','교육기관에 신청','수료 후 실적 처리']],
 ['honor-pay','명예퇴직수당 및 특별수당','3. 명예퇴직수당 및 특별수당',['신청 접수','대상 요건 확인','수당 산정과 예산 확보','심사 결과에 따라 지급']],
 ['award','상훈','4. 상훈',['추천 대상자 파악','공적조서와 구비서류','공적심사','전수식 준비']]];
-const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',files:[],ops:[{y:'2025',t:''}],del:false,pid:'',ord:0,u:0,...o};
+const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',files:[],ops:[{y:'2025',t:''}],memo:{},del:false,pid:'',ord:0,u:0,...o};
  if(!Array.isArray(t.steps))t.steps=(t.how||'').split('\n').map(s=>s.replace(/^\s*(·|\d+\.)\s*/,'').trim()).filter(Boolean).map(s=>{const i=s.indexOf(': ');return i>0?{t:s.slice(0,i),d:s.slice(i+2)}:{t:s.replace(/:$/,''),d:''}});return t};
 const S={tasks:Object.fromEntries(SEED.map(([id,title,dir,st,over],i)=>[id,blank(id,{title,ref:'폴더: '+dir,over:over||'',ord:i+1,steps:st.map(t=>({t,d:''}))})])),info:{gn:'',tel:'',date:'2027-01-01',etc:'',u:0}};
 const KEY='handover-v1',J=x=>JSON.parse(JSON.stringify(x));let cur=null,tab='steps',stepAt=0,edit=false;
@@ -95,12 +95,21 @@ function about(){const I=S.info,m=pd(I.date),f=(k,l,ty,ph='')=>`<tr><th><label f
 
 const opn=r=>(/^\d{4}$/.test(r.y.trim())?r.y.trim()+'년도':r.y.trim())+' 운영 현황';
 // 엑셀에서 붙여 넣은 칸(탭으로 나뉜 줄)은 표로 보여 준다
-const sheet=x=>{let h='',b=[],g=[];const f1=()=>{if(b.join('').trim())h+=`<p class="txt">${link(b.join('\n').trim())}</p>`;b=[]},f2=()=>{if(g.length){const n=Math.max(...g.map(r=>r.length));h+=`<div class="pst"><table>${g.map((r,i)=>`<tr>${Array.from({length:n},(_,j)=>{const c=link((r[j]||'').trim());return i?`<td>${c}</td>`:`<th>${c}</th>`}).join('')}</tr>`).join('')}</table></div>`}g=[]};
- for(const l of x.split('\n'))if(l.includes('\t')){f1();g.push(l.split('\t'))}else{f2();b.push(l)}f1();f2();return h};
+const grid=g=>{g=g.map(r=>r.map(c=>c.trim())).filter(r=>r.some(Boolean));if(!g.length)return'';
+ const w=Math.max(...g.map(r=>r.length)),keep=[...Array(w).keys()].filter(c=>g.some(r=>r[c]));g=g.map(r=>keep.map(c=>r[c]||''));
+ // 첫 줄에 빈 칸이 있으면 엑셀에서 합친 제목으로 보고, 아래 줄에 글이 있는 만큼 옆으로 합친다
+ const n=keep.length,top=g[0],two=g.length>2&&!!top[0]&&top.some(c=>!c)&&top.every((c,k)=>c||g[1][k]),tag=(t,c,a='')=>`<${t}${a}${c.length<=10?' class="sh"':''}>${link(c)}</${t}>`;let h='',down=new Set;
+ if(two){for(let k=0;k<n;){let e=k+1;while(e<n&&!top[e])e++;const v=e==k+1&&!g[1][k];if(v)down.add(k);h+=tag('th',top[k],(e>k+1?` colspan="${e-k}"`:'')+(v?' rowspan="2"':''));k=e}h=`<tr>${h}</tr><tr>${g[1].map((c,k)=>down.has(k)?'':tag('th',c)).join('')}</tr>`}else h=`<tr>${top.map(c=>tag('th',c)).join('')}</tr>`;
+ const mid=top.map((_,k)=>g.slice(two?2:1).every(r=>r[k].length<=10));
+ return `<div class="pst"><table><thead>${h}</thead><tbody>${g.slice(two?2:1).map(r=>`<tr>${r.map((c,k)=>tag('td',c,mid[k]?' align="center"':'')).join('')}</tr>`).join('')}</tbody></table></div>`};
+const sheet=x=>{let h='',b=[],g=[];const f1=()=>{if(b.join('').trim())h+=`<p class="txt">${link(b.join('\n').trim())}</p>`;b=[]},f2=()=>{h+=grid(g);g=[]};
+ for(const l of x.replace(/\r/g,'').split('\n'))if(l.includes('\t')){f1();g.push(l.split('\t'))}else{f2();b.push(l)}f1();f2();return h};
 const TABS=[['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['plan','진행 상황과 계획',()=>0],['issue','주의할 점',()=>0]];
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
-function pane(t){
+const memo=t=>(t.memo?.[tab]||'').trim();
+function pane(t){const m=memo(t),b=body(t);return (m?`<div class="memo"><b>메모</b><div class="txt">${link(m)}</div></div>`:'')+(m&&b==none()?'':b)}
+function body(t){
  if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}${s.files?.length?`<div class="fls">${chips(s.files)}</div>`:''}</div></details>`).join('')}</div>`:none();
  if(tab=='ops'){const a=t.ops.filter(r=>r.t.trim());return a.length?a.map(r=>`<section class="opv"><h3>${esc(opn(r))}</h3>${sheet(r.t)}</section>`).join(''):none()}
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
@@ -124,6 +133,7 @@ const area=(k,t,d,ph)=>`<div class="sec"><div><label class="t" for="f-${k}">${t}
 const rows=k=>T()[k].map((r,i)=>k=='ops'?`<div class="opr"><label><input data-r="ops" data-i="${i}" data-f="y" value="${esc(r.y)}" inputmode="numeric" aria-label="연도"> 년도</label><button class="sq" data-x="ops" data-i="${i}" aria-label="${esc(r.y)}년도 삭제">✕</button><textarea id="r-ops-${i}" data-r="ops" data-i="${i}" data-f="t" aria-label="${esc(opn(r))}" placeholder="예: 운영 횟수, 참여 인원, 집행 예산, 추진 결과">${esc(r.t)}</textarea></div>`:k=='steps'?`<div class="st"><b>${i+1}</b><input id="r-steps-${i}" data-r="steps" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="단계 이름" aria-label="${i+1}단계 이름"><button class="sq" data-up="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="sq" data-x="steps" data-i="${i}" aria-label="단계 삭제">✕</button><textarea data-r="steps" data-i="${i}" data-f="d" aria-label="${i+1}단계 설명" placeholder="언제, 어디서, 어떻게 하는지 적어 주세요">${esc(r.d)}</textarea><div class="fbar"><div class="fls" data-fl="${i}">${chips(r.files,true,r)}</div><button class="mini" data-pick="${i}">이 단계에 파일 추가</button></div></div>`
  :`<div class="row">${k=='sched'?`<select data-r="sched" data-i="${i}" data-f="m" aria-label="시기">${MON.map(m=>`<option${m==r.m?' selected':''}>${m}</option>`).join('')}</select>`:`<input type="date" data-r="open" data-i="${i}" data-f="d" value="${esc(r.d)}" aria-label="기한">`}<input id="r-${k}-${i}" data-r="${k}" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="${k=='sched'?'할 일':'남은 일과 다음 단계'}" aria-label="내용"><button class="sq" data-x="${k}" data-i="${i}" aria-label="줄 삭제">✕</button></div>`).join('');
 const block=(k,t,d,b)=>`<div class="sec"><div><span class="t">${t}</span><p class="mut">${d}</p></div><div><div id="rows-${k}">${rows(k)}</div><button data-n="${k}">${b}</button></div></div>`;
+const note=k=>`<div class="sec"><div><label class="t" for="m-${k}">메모</label><p class="mut">적으면 이 탭의 맨 위에 보입니다.</p></div><div><textarea id="m-${k}" data-m="${k}" placeholder="후임자에게 따로 알려 줄 내용">${esc(T().memo?.[k])}</textarea></div></div>`;
 function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  return `<div class="split"><div id="form_"><div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)} &gt; 수정</p><h2>업무 내용 수정</h2></div><button class="main" data-a="view">수정 마치기</button></div>
  <div class="acts" style="margin-bottom:12px"><button data-a="star" aria-pressed="${t.star}">${t.star?'★ 중요':'☆ 중요 표시'}</button><button data-mv="-1" ${i?'':'disabled'}>위로 옮기기</button><button data-mv="1" ${i<l.length-1?'':'disabled'}>아래로 옮기기</button>${par(t)?'':'<button data-a="sub">하위 업무 추가</button>'}<button data-a="rm">업무 삭제</button></div>
@@ -135,13 +145,13 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +area('contact','경기도교육청 담당부서','부서 이름과 담당자, 전화번호를 적습니다.','예: ○○과 ○○담당, 031-000-0000')
  +`<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="t">${chips(t.files,true,t)}</div><button class="dropz" data-pick="t"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>단계 위에 놓으면 그 단계에 붙습니다. 개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`
  +'</div><div class="frm" data-p="steps">'
- +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')
+ +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')+note('steps')
  +'</div><div class="frm" data-p="ops">'
- +block('ops','운영 현황','그해에 실제로 어떻게 운영했는지 적습니다. 엑셀 표를 복사해 붙여 넣으면 표로 보입니다.','다른 연도 추가')
+ +block('ops','운영 현황','그해에 실제로 어떻게 운영했는지 적습니다. 엑셀 표를 복사해 붙여 넣으면 표로 보입니다.','다른 연도 추가')+note('ops')
  +'</div><div class="frm" data-p="sched">'
- +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')
+ +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')+note('sched')
  +'</div><div class="frm" data-p="open">'
- +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')
+ +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')+note('open')
  +'</div><div class="frm" data-p="plan">'
  +area('plan','진행 상황과 계획','올해 어디까지 했고 앞으로 무엇을 해야 하는지 적습니다.','예: 2027년 계획은 1월 중 수립 예정')
  +'</div><div class="frm" data-p="issue">'
@@ -149,7 +159,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +'</div><div class="foot" id="efoot"></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>r.t.trim()&&p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' ')));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));t.ops.forEach(r=>r.t.trim()&&p('ops','운영 현황',opn(r)+' '+r.t.replace(/\t/g,' ')));Object.entries(t.memo||{}).forEach(([k,x])=>p(k,'메모',x));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','담당부서',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
@@ -161,7 +171,7 @@ addEventListener('hashchange',()=>{if(document.body.classList.contains('lock'))r
 let tt;function toast(m,act,fn){const e=$('#toast');e.textContent=m;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,7000)}
 
 $('#home').onclick=()=>{if(!document.body.classList.contains('lock'))nav('')};$('#gnb').onclick=e=>{const b=e.target.closest('button');if(b)nav(b.dataset.v)};$('#lnb').onclick=e=>{const b=e.target.closest('button');if(dragged){dragged=false;return}if(b)nav(b.dataset.go)};$('#pick').onchange=e=>nav(e.target.value);$('#q').oninput=()=>{edit=false;draw()};
-$('#v').oninput=e=>{const d=e.target.dataset,t=T();if(e.target.id=='f-pid'){t.pid=e.target.value;t.ord=1e6;touch(t);arrange(sibs(t));return draw()}if(d.g){S.info[d.g]=e.target.value;touch(S.info)}else if(d.k){t[d.k]=e.target.value;ed();if(d.k=='title')lnb()}else if(d.r){t[d.r][d.i][d.f]=e.target.value;ed()}if(edit){focusTab(d);pre()}};
+$('#v').oninput=e=>{const d=e.target.dataset,t=T();if(e.target.id=='f-pid'){t.pid=e.target.value;t.ord=1e6;touch(t);arrange(sibs(t));return draw()}if(d.m){(t.memo||={})[d.m]=e.target.value;ed()}else if(d.g){S.info[d.g]=e.target.value;touch(S.info)}else if(d.k){t[d.k]=e.target.value;ed();if(d.k=='title')lnb()}else if(d.r){t[d.r][d.i][d.f]=e.target.value;ed()}if(edit){focusTab(d);pre()}};
 let dragged=false;
 if(ADM){const L=$('#lnb');let g=null;
  const end=ok=>{if(!g)return;const {el,box,on}=g;g=null;document.body.classList.remove('drag');if(!on)return;el.classList.remove('lift');
@@ -175,7 +185,7 @@ if(ADM){const has=e=>e.dataTransfer?.types.includes('Files'),spot=e=>edit?e.targ
  addEventListener('dragover',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(x);e.dataTransfer.dropEffect=x?'copy':'none'});
  addEventListener('dragleave',e=>{if(!e.relatedTarget)lit(null)});
  addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],i<0?t:t.steps[i],t)})}
-const focusTab=d=>{const k=d.r||d.k;if(TABS.some(x=>x[0]==k))tab=k;if(k=='steps')stepAt=+d.i};
+const focusTab=d=>{const k=d.r||d.k||d.m;if(TABS.some(x=>x[0]==k))tab=k;if(k=='steps')stepAt=+d.i};
 $('#v').addEventListener('focusin',e=>{if(edit&&e.target.matches('#v input,#v textarea,#v select')){focusTab(e.target.dataset);pre()}});
 $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;const d=b.dataset,t=T();
  if(d.go)return nav(d.go,d.tab);
