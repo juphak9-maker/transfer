@@ -15,7 +15,7 @@ const SEED=[
 ['edu-apply','교육훈련(연수) 신청','2. (교육훈련)연수 신청',['공문과 수요 확인','신청 접수와 선정','교육기관에 신청','수료 후 실적 처리']],
 ['honor-pay','명예퇴직수당 및 특별수당','3. 명예퇴직수당 및 특별수당',['신청 접수','대상 요건 확인','수당 산정과 예산 확보','심사 결과에 따라 지급']],
 ['award','상훈','4. 상훈',['추천 대상자 파악','공적조서와 구비서류','공적심사','전수식 준비']]];
-const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',del:false,pid:'',ord:0,u:0,...o};
+const blank=(id,o)=>{const t={id,title:'',star:false,over:'',sched:[],plan:'',issue:'',open:[],ref:'',contact:'',files:[],del:false,pid:'',ord:0,u:0,...o};
  if(!Array.isArray(t.steps))t.steps=(t.how||'').split('\n').map(s=>s.replace(/^\s*(·|\d+\.)\s*/,'').trim()).filter(Boolean).map(s=>{const i=s.indexOf(': ');return i>0?{t:s.slice(0,i),d:s.slice(i+2)}:{t:s.replace(/:$/,''),d:''}});return t};
 const S={tasks:Object.fromEntries(SEED.map(([id,title,dir,st,over],i)=>[id,blank(id,{title,ref:'폴더: '+dir,over:over||'',ord:i+1,steps:st.map(t=>({t,d:''}))})])),info:{gn:'',tel:'',date:'2027-01-01',etc:'',u:0}};
 const KEY='handover-v1',J=x=>JSON.parse(JSON.stringify(x));let cur=null,tab='steps',stepAt=0,edit=false;
@@ -44,12 +44,38 @@ const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toast(m)}catc
 const why=e=>e.message=='pw'?'열람 비밀번호가 맞지 않습니다.':e.message=='net'?'깃허브에 연결하지 못했습니다. 인터넷 연결을 확인하세요.':e.status==401?'연결 키가 만료되었거나 잘못되었습니다. 새로 만들어 주세요.':e.status==404?'연결 키를 만들 때 transfer 저장소를 선택하지 않은 것 같습니다.':e.status==403?'연결 키에 저장 권한이 없습니다. Contents 권한이 Read and write인지 확인하세요.':'깃허브 오류로 처리하지 못했습니다. 잠시 뒤 다시 시도하세요.';
 function status(){$('#see').href=keyUrl();if(!busy)changed()?say('아직 반영하지 않은 수정이 있습니다',1):say('모두 반영됨')}
 function touch(o){o.u=Math.max(Date.now(),o.u+1);put(box,KEY,JSON.stringify(S));status()}
-async function publish(){if(busy)return false;busy=true;$('#pub').disabled=true;say('깃허브에 저장하는 중');let ok=false;
+let chain=Promise.resolve();const seq=f=>chain=chain.then(f,f);
+async function publish(){if(busy)return false;busy=true;$('#pub').disabled=true;say(up.length?'첨부파일을 먼저 올리는 중':'깃허브에 저장하는 중');return seq(save)}
+async function save(){let ok=false;say('깃허브에 저장하는 중');
  try{for(let n=0;;n++){const snap=JSON.stringify(S),body=await lock(S,pass);
    try{const r=await api('/contents/'+FILE,{method:'PUT',body:JSON.stringify({message:'인수인계 내용 수정',content:b64(enc.encode(body)),...(sha?{sha}:{})})});sha=r.content.sha;pub=snap;ok=true;break}
    catch(e){if(n||![409,422].includes(e.status))throw e;const t=await pull();if(t)merge(await unlock(t,pass))}}
   toast('저장했습니다. 후임자 창에는 1~2분 뒤에 보입니다.')}catch(e){toast(why(e)+' 수정한 내용은 이 브라우저에 남아 있습니다.')}
- busy=false;$('#pub').disabled=false;status();return ok}
+ busy=false;$('#pub').disabled=false;status();if(ok)sweep();return ok}
+
+/* 첨부파일: 파일마다 새 열쇠로 암호화해 files/에 올리고, 열쇠와 이름은 암호화된 본문에만 둔다 */
+const MAX=25*1048576,up=[],gone=new Set,hex=u=>[...u].map(x=>x.toString(16).padStart(2,'0')).join(''),rnd=n=>crypto.getRandomValues(new Uint8Array(n)),FP=id=>'files/'+id+'.bin';
+const size=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB',aes=(k,u)=>crypto.subtle.importKey('raw',k,'AES-GCM',false,[u]);
+const allFiles=()=>Object.values(S.tasks).filter(t=>!t.del).flatMap(t=>[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])]);
+const chips=(a,ed,o)=>(a||[]).map(f=>`<span class="fl"><button data-dl="${esc(f.id)}" title="내려받기"><b>${esc(f.n)}</b> <small>${size(f.s)}</small></button>${ed?`<button class="sq" data-fx="${esc(f.id)}" aria-label="${esc(f.n)} 첨부 빼기">✕</button>`:''}</span>`).join('')+(ed?up.filter(u=>u.o==o).map(u=>`<span class="fl wait">${esc(u.n)} 올리는 중</span>`).join(''):'');
+const paint=()=>document.querySelectorAll('#form_ [data-fl]').forEach(x=>{const t=T(),o=x.dataset.fl=='t'?t:t?.steps[x.dataset.fl];if(o)x.innerHTML=chips(o.files,true,o)});
+function attach(list,o,t){for(const f of list){
+  if(f.size>MAX){toast(`‘${f.name}’은(는) ${size(f.size)}라서 올릴 수 없습니다. 파일 하나에 25MB까지 됩니다.`);continue}
+  const u={o,n:f.name};up.push(u);seq(async()=>{try{
+    let raw;try{raw=await f.arrayBuffer()}catch{throw Error('dir')}
+    const id=hex(rnd(16)),k=rnd(32),iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aes(k,'encrypt'),raw)),all=new Uint8Array(12+c.length);all.set(iv);all.set(c,12);
+    const body=JSON.stringify({message:'첨부파일 추가',content:b64(all)});for(let n=0;;n++)try{await api('/contents/'+FP(id),{method:'PUT',body});break}catch(e){if(n||e.status!=409)throw e}
+    (o.files||=[]).push({id,n:f.name,s:f.size,k:b64(k)});touch(t);toast(`‘${f.name}’을(를) 첨부했습니다. ‘저장하고 반영’을 눌러야 후임자에게 보입니다.`)}
+   catch(e){toast(`‘${f.name}’을(를) 올리지 못했습니다. `+(e.message=='dir'?'폴더는 압축 파일로 만들어 올려 주세요.':why(e)))}
+   up.splice(up.indexOf(u),1);if(edit){paint();pre()}})}
+ paint()}
+async function download(id,b){const f=allFiles().find(x=>x.id==id);if(!f||!/^[0-9a-f]{32}$/.test(id))return;b.disabled=true;
+ try{const r=ADM?await fetch('https://api.github.com/repos/'+REPO+'/contents/'+FP(id),{cache:'no-store',headers:{Accept:'application/vnd.github.raw+json',Authorization:'Bearer '+token}}):await fetch(FP(id));if(!r.ok)throw 0;
+  const a=new Uint8Array(await r.arrayBuffer()),p=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.subarray(0,12)},await aes(un64(f.k),'decrypt'),a.subarray(12)),l=document.createElement('a');
+  l.href=URL.createObjectURL(new Blob([p],{type:'application/octet-stream'}));l.download=f.n;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),60000)}
+ catch{toast('파일을 받지 못했습니다. 방금 올린 파일이면 1~2분 뒤에 다시 누르세요.')}b.disabled=false}
+// 이번에 뺀 첨부파일은 반영이 끝난 뒤 저장소에서도 지운다
+const sweep=()=>{for(const id of gone){gone.delete(id);seq(async()=>{if(allFiles().some(f=>f.id==id))return;try{const r=await api('/contents/'+FP(id));await api('/contents/'+FP(id),{method:'DELETE',body:JSON.stringify({message:'첨부파일 삭제',sha:r.sha})})}catch{}})}};
 const ed=()=>touch(T());
 
 const pd=s=>/^(\d+)-(\d+)-(\d+)$/.exec(s||''),kd=s=>{const m=pd(s);return m?`${m[1]}. ${+m[2]}. ${+m[3]}.`:'기한 없음'};
@@ -71,29 +97,30 @@ const TABS=[['steps','처리 절차',t=>t.steps.length],['sched','일정',t=>t.s
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
 function pane(t){
- if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}</div></details>`).join('')}</div>`:none();
+ if(tab=='steps')return t.steps.length?`<div class="stp">${t.steps.map((s,i)=>`<details name="st"${i==stepAt?' open':''}><summary><u>${i+1}</u><span>${esc(s.t||'이름 없는 단계')}</span></summary><div class="txt">${s.d.trim()?link(s.d):`<span class="mut">${canW?'아직 설명이 없습니다. ‘수정’을 눌러 적어 주세요.':'설명이 없습니다.'}</span>`}${s.files?.length?`<div class="fls">${chips(s.files)}</div>`:''}</div></details>`).join('')}</div>`:none();
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
  if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kd(r.d)}</span>`,r.t]));
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
 function task(pv){const t=T(),kv=(h,x)=>`<tr><th>${h}</th><td><div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
  <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over)}${kv('자료 위치',t.ref)}${kv('시스템·연락처',t.contact)}</table>
- ${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over)}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
+ ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over)}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
  <div class="ca"><div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div></div></div>`}
 const pre=()=>{const p=$('#prev');if(p)p.innerHTML='<p>후임자에게 보이는 화면</p>'+task(true)};
 
 const MON=['매월','분기별','수시',...Array.from({length:12},(_,i)=>i+1+'월')];
 const area=(k,t,d,ph)=>`<div class="sec"><div><label class="t" for="f-${k}">${t}</label><p class="mut">${d}</p></div><div><textarea id="f-${k}" data-k="${k}" placeholder="${ph}">${esc(T()[k])}</textarea></div></div>`;
-const rows=k=>T()[k].map((r,i)=>k=='steps'?`<div class="st"><b>${i+1}</b><input id="r-steps-${i}" data-r="steps" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="단계 이름" aria-label="${i+1}단계 이름"><button class="sq" data-up="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="sq" data-x="steps" data-i="${i}" aria-label="단계 삭제">✕</button><textarea data-r="steps" data-i="${i}" data-f="d" aria-label="${i+1}단계 설명" placeholder="언제, 어디서, 어떻게 하는지 적어 주세요">${esc(r.d)}</textarea></div>`
+const rows=k=>T()[k].map((r,i)=>k=='steps'?`<div class="st"><b>${i+1}</b><input id="r-steps-${i}" data-r="steps" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="단계 이름" aria-label="${i+1}단계 이름"><button class="sq" data-up="${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button class="sq" data-x="steps" data-i="${i}" aria-label="단계 삭제">✕</button><textarea data-r="steps" data-i="${i}" data-f="d" aria-label="${i+1}단계 설명" placeholder="언제, 어디서, 어떻게 하는지 적어 주세요">${esc(r.d)}</textarea><div class="fbar"><div class="fls" data-fl="${i}">${chips(r.files,true,r)}</div><button class="mini" data-pick="${i}">이 단계에 파일 추가</button></div></div>`
  :`<div class="row">${k=='sched'?`<select data-r="sched" data-i="${i}" data-f="m" aria-label="시기">${MON.map(m=>`<option${m==r.m?' selected':''}>${m}</option>`).join('')}</select>`:`<input type="date" data-r="open" data-i="${i}" data-f="d" value="${esc(r.d)}" aria-label="기한">`}<input id="r-${k}-${i}" data-r="${k}" data-i="${i}" data-f="t" value="${esc(r.t)}" placeholder="${k=='sched'?'할 일':'남은 일과 다음 단계'}" aria-label="내용"><button class="sq" data-x="${k}" data-i="${i}" aria-label="줄 삭제">✕</button></div>`).join('');
 const block=(k,t,d,b)=>`<div class="sec"><div><span class="t">${t}</span><p class="mut">${d}</p></div><div><div id="rows-${k}">${rows(k)}</div><button data-n="${k}">${b}</button></div></div>`;
 function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
- return `<div class="split"><div><div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)} &gt; 수정</p><h2>업무 내용 수정</h2></div><button class="main" data-a="view">수정 마치기</button></div>
+ return `<div class="split"><div id="form_"><div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)} &gt; 수정</p><h2>업무 내용 수정</h2></div><button class="main" data-a="view">수정 마치기</button></div>
  <div class="acts" style="margin-bottom:12px"><button data-a="star" aria-pressed="${t.star}">${t.star?'★ 중요':'☆ 중요 표시'}</button><button data-mv="-1" ${i?'':'disabled'}>위로 옮기기</button><button data-mv="1" ${i<l.length-1?'':'disabled'}>아래로 옮기기</button>${par(t)?'':'<button data-a="sub">하위 업무 추가</button>'}<button data-a="rm">업무 삭제</button></div>
  <div class="frm"><div class="sec"><div><label class="t" for="f-title">업무명</label></div><div><input id="f-title" data-k="title" value="${esc(t.title)}" placeholder="업무명"></div></div>
  <div class="sec"><div><label class="t" for="f-pid">상위 업무</label><p class="mut">고르면 그 업무 아래로 들어갑니다.</p></div><div><select id="f-pid" ${k?'disabled':''}><option value="">없음 (맨 위 단계)</option>${tops().filter(x=>x!=t).map(x=>`<option value="${esc(x.id)}"${par(t)==x?' selected':''}>${esc(nm(x))}</option>`).join('')}</select>${k?'<p class="mut">하위 업무가 있는 업무는 다른 업무 아래로 넣을 수 없습니다.</p>':''}</div></div>`
  +area('over','업무 소개','무슨 업무인지, 누구를 대상으로 하는지 한두 줄로 적습니다.','예: 관내 일반직 공무원을 대상으로 하는 ○○ 업무')
  +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')
+ +`<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="t">${chips(t.files,true,t)}</div><button class="dropz" data-pick="t"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>단계 위에 놓으면 그 단계에 붙습니다. 개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`
  +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')
  +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')
  +area('plan','진행 상황과 계획','올해 어디까지 했고 앞으로 무엇을 해야 하는지 적습니다.','예: 2027년 계획은 1월 중 수립 예정')
@@ -103,7 +130,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +'</div><div class="foot"><span></span><button class="main" data-a="view">수정 마치기</button></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
- for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);p('steps','자료',t.ref);p('steps','연락처',t.contact)}
+ for(const t of live()){const p=(k,w,s)=>has(s)&&r.push([t,k,w,s]);p('steps','업무',t.title+' '+t.over);t.steps.forEach(s=>p('steps','절차',s.t+(s.d?': '+s.d:'')));t.sched.forEach(s=>p('sched','일정',s.m+' '+s.t));t.open.forEach(s=>p('open','남은 일',s.t));p('plan','진행 상황',t.plan);p('issue','주의할 점',t.issue);[...(t.files||[]),...t.steps.flatMap(s=>s.files||[])].forEach(f=>p('steps','첨부',f.n));p('steps','자료',t.ref);p('steps','연락처',t.contact)}
  return `<div class="head"><div><p class="path">검색</p><h2>‘${esc(q)}’ 검색 결과 ${r.length}건</h2></div></div><div class="pl">${r.map(([t,k,w,s])=>{const i=Math.max(0,s.toLowerCase().indexOf(q.toLowerCase())-20);return `<button data-go="${esc(t.id)}" data-tab="${k}"><b>${w}</b><span>${esc((i?'…':'')+s.slice(i,i+90).trim())}<small>${esc(nm(t))}</small></span></button>`}).join('')||'<p class="mut">다른 낱말로 찾아보세요.</p>'}</div>`}
 
 let shown=null;function draw(){const q=$('#q').value.trim(),h=location.hash.slice(1);shown=h;cur=S.tasks[h]&&!S.tasks[h].del?h:null;if(!cur||!canW)edit=false;
@@ -125,11 +152,18 @@ if(ADM){const L=$('#lnb');let g=null;
   e.preventDefault();const o=[...g.box.children].filter(x=>x!=g.el),n=o.find(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2})||null;if(g.el.nextElementSibling!=n)g.box.insertBefore(g.el,n);
   if(e.clientY<50)scrollBy(0,-12);else if(e.clientY>innerHeight-50)scrollBy(0,12)});
  addEventListener('pointerup',()=>end(true));addEventListener('pointercancel',()=>end(false));addEventListener('keydown',e=>{if(e.key=='Escape')end(false)})}
+if(ADM){const has=e=>e.dataTransfer?.types.includes('Files'),spot=e=>edit?e.target.closest?.('.st')||e.target.closest?.('#form_'):null;let on=null;const lit=x=>{if(on!=x){on?.classList.remove('over');on=x;x?.classList.add('over')}};
+ addEventListener('dragover',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(x);e.dataTransfer.dropEffect=x?'copy':'none'});
+ addEventListener('dragleave',e=>{if(!e.relatedTarget)lit(null)});
+ addEventListener('drop',e=>{if(!has(e))return;e.preventDefault();const x=spot(e);lit(null);if(!x){if(!edit)toast('업무를 열고 ‘수정’을 누른 뒤 파일을 끌어 놓으세요.');return}const t=T(),i=x.classList.contains('st')?[...x.parentElement.children].indexOf(x):-1;attach([...e.dataTransfer.files],i<0?t:t.steps[i],t)})}
 const focusTab=d=>{const k=d.r||d.k;if(TABS.some(x=>x[0]==k))tab=k;if(k=='steps')stepAt=+d.i};
 $('#v').addEventListener('focusin',e=>{if(edit&&e.target.matches('#v input,#v textarea,#v select')){focusTab(e.target.dataset);pre()}});
 $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;const d=b.dataset,t=T();
  if(d.go)return nav(d.go,d.tab);
  if(d.t){tab=d.t;return edit?pre():draw()}
+ if(d.dl)return download(d.dl,b);
+ if(d.pick){const o=d.pick=='t'?t:t.steps[d.pick],i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>attach(i.files,o,t);return i.click()}
+ if(d.fx){const o=[t,...t.steps].find(x=>x.files?.some(f=>f.id==d.fx)),i=o.files.findIndex(f=>f.id==d.fx),f=o.files.splice(i,1)[0];gone.add(f.id);ed();paint();pre();return toast(`‘${f.n}’ 첨부를 뺐습니다.`,'되돌리기',()=>{gone.delete(f.id);o.files.splice(i,0,f);touch(t);if(edit){paint();pre()}else draw()})}
  if(b.id=='setpw'){const p=$('#npw').value.trim();if(p.length<8)return toast('비밀번호는 8자 이상으로 정해 주세요.');if(busy)return;const old=pass;b.disabled=true;(async()=>{try{const x=await pull();if(x)merge(await unlock(x,old))}catch(e){toast(why(e));return null}pass=p;return publish()})().then(ok=>{b.disabled=false;return ok}).then(ok=>{if(!ok){pass=old;return}if(get(box,'handover-pass'))put(box,'handover-pass',p);$('#npw')&&($('#npw').value='')});return}
  if(b.id=='lk')return copy(keyUrl(),'링크를 복사했습니다. 후임자에게 보내세요.');
  if(b.id=='out'){for(const s of [localStorage,sessionStorage])for(const k of ['handover-token','handover-pass',KEY])put(s,k,null);pub=JSON.stringify(S);return location.reload()}
@@ -181,5 +215,5 @@ if(!ADM){let ask=null,br='edge';const D=$('#sc'),EXE={edge:'"C:\\Program Files (
  $('#cpy').onclick=()=>{$('#cmd').select();navigator.clipboard.writeText($('#cmd').value).then(()=>$('#cpy').textContent='복사됨',()=>$('#cpy').textContent='Ctrl+C로 복사하세요')};
  // 브라우저가 이미 켜져 있으면 --start-maximized가 무시되므로, 바로가기 창은 열리자마자 스스로 화면 크기로 커진다
  if(new URLSearchParams(location.search).get('w')||matchMedia('(display-mode:standalone)').matches){const f=()=>{if(outerWidth<screen.availWidth-20||outerHeight<screen.availHeight-20)try{moveTo(screen.availLeft||0,screen.availTop||0);resizeTo(screen.availWidth,screen.availHeight)}catch{}};for(const n of [0,150,500,1200])setTimeout(f,n)}}
-if(ADM){$('#pub').onclick=publish;addEventListener('beforeunload',e=>{if(!document.body.classList.contains('lock')&&changed())e.preventDefault()});admin()}else viewer();
+if(ADM){$('#pub').onclick=publish;addEventListener('beforeunload',e=>{if(!document.body.classList.contains('lock')&&(changed()||up.length))e.preventDefault()});admin()}else viewer();
 }

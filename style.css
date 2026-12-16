@@ -72,3 +72,9 @@ html{font-size:clamp(16px,.4vw + 9.8px,20px)}
 }
 details .txt{max-width:88ch}
 @media(min-width:701px){#lnb{position:sticky;top:24px;max-height:calc(100vh - 48px);overflow:auto}}
+
+/* 첨부파일 */
+.fls{display:flex;flex-wrap:wrap;gap:6px}.fls:empty{display:none}.fl{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:3px;background:var(--field);white-space:normal}.fl button{border:0;background:none;text-align:start;min-height:38px}.fl button:hover b{text-decoration:underline}.fl b{font-weight:500;color:var(--link)}.fl small{color:var(--mut)}.fl .sq{text-align:center;border-left:1px solid var(--line);border-radius:0}.fl.wait{padding:7px 12px;color:var(--mut)}
+.txt .fls{margin-top:12px}.fbar{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mini{min-height:34px;font-size:.8125rem;padding:3px 10px}
+.dropz{display:block;width:100%;border:2px dashed var(--line);padding:18px 14px;text-align:center}.fls:not(:empty)+.dropz{margin-top:8px}.dropz b{display:block;font-weight:600}.dropz small{color:var(--mut);font-size:.8125rem}.dropz:hover{border-color:var(--blue)}
+#form_.over .dropz{border-color:var(--blue);background:var(--on)}.st.over{outline:2px dashed var(--blue);outline-offset:4px;background:var(--on)}
