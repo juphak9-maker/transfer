@@ -101,9 +101,9 @@ function pane(t){
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),r.t]));
  if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kd(r.d)}</span>`,r.t]));
  return t[tab].trim()?`<p class="txt">${link(t[tab])}</p>`:none()}
-function task(pv){const t=T(),kv=(h,x)=>`<tr><th>${h}</th><td><div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
+function task(pv){const t=T(),kv=(h,x,k)=>`<tr><th>${h}</th><td>${ADM&&!pv?`<button class="mini ed" data-ed="${k}" aria-label="${h} 수정">수정</button>`:''}<div class="txt">${x.trim()?link(x):'<span class="mut">-</span>'}</div></td></tr>`;
  return `<div class="head"><div><p class="path">담당 업무 &gt; ${trail(t)}</p><h2>${sn(t)}</h2></div>${pv?'':'<button data-a="all">목록</button>'}${canW&&!pv?'<button data-a="edit" class="main">수정</button>':''}</div>
- <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over)}${kv('자료 위치',t.ref)}${kv('시스템·연락처',t.contact)}</table>
+ <div class="cols task"><aside class="cb"><table class="kv">${kv('업무 소개',t.over,'over')}${kv('자료 위치',t.ref,'ref')}${kv('시스템·연락처',t.contact,'contact')}</table>
  ${t.files?.length?`<h3 style="margin-top:24px">첨부파일</h3><div class="fls">${chips(t.files)}</div>`:''}${kids(t).length?`<h3 style="margin-top:24px">하위 업무</h3><div class="pl">${kids(t).map((k,i)=>`<button data-go="${esc(k.id)}"><b>${i+1}</b><span>${sn(k)}${k.over.trim()?`<small>${esc(k.over)}</small>`:''}</span></button>`).join('')}</div>`:''}</aside>
  <div class="ca"><div class="tabs" role="tablist">${TABS.map(([k,n,c])=>`<button role="tab" data-t="${k}" aria-selected="${k==tab}">${n}${c(t)?` (${c(t)})`:''}</button>`).join('')}</div><div role="tabpanel">${pane(t)}</div></div></div>`}
 const pre=()=>{const p=$('#prev');if(p)p.innerHTML='<p>후임자에게 보이는 화면</p>'+task(true)};
@@ -119,14 +119,14 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  <div class="frm"><div class="sec"><div><label class="t" for="f-title">업무명</label></div><div><input id="f-title" data-k="title" value="${esc(t.title)}" placeholder="업무명"></div></div>
  <div class="sec"><div><label class="t" for="f-pid">상위 업무</label><p class="mut">고르면 그 업무 아래로 들어갑니다.</p></div><div><select id="f-pid" ${k?'disabled':''}><option value="">없음 (맨 위 단계)</option>${tops().filter(x=>x!=t).map(x=>`<option value="${esc(x.id)}"${par(t)==x?' selected':''}>${esc(nm(x))}</option>`).join('')}</select>${k?'<p class="mut">하위 업무가 있는 업무는 다른 업무 아래로 넣을 수 없습니다.</p>':''}</div></div>`
  +area('over','업무 소개','무슨 업무인지, 누구를 대상으로 하는지 한두 줄로 적습니다.','예: 관내 일반직 공무원을 대상으로 하는 ○○ 업무')
+ +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
+ +area('contact','시스템과 연락처','비밀번호와 주민등록번호는 적지 말고 따로 전달하세요.','예: ○○과 담당자, 내선번호')
  +block('steps','처리 절차','처음에 들어 있는 단계 이름은 초안이니 실제 업무에 맞게 고치세요.','단계 추가')
  +`<div class="sec"><div><span class="t">첨부파일</span><p class="mut">파일 하나에 25MB까지 됩니다.</p></div><div><div class="fls" data-fl="t">${chips(t.files,true,t)}</div><button class="dropz" data-pick="t"><b>파일을 여기로 끌어 놓거나 눌러서 고르세요</b><small>단계 위에 놓으면 그 단계에 붙습니다. 개인정보가 든 파일은 올리지 마세요.</small></button></div></div>`
  +block('sched','일정','연간 일정 화면에도 함께 모입니다.','일정 추가')
  +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')
  +area('plan','진행 상황과 계획','올해 어디까지 했고 앞으로 무엇을 해야 하는지 적습니다.','예: 2027년 계획은 1월 중 수립 예정')
  +area('issue','주의할 점','실수하기 쉬운 부분이나 자주 받는 질문을 적습니다.','예: 마감 직전에 문의가 몰리므로 …')
- +area('ref','자료 위치','https://로 시작하는 주소는 누르면 열립니다.','폴더: …')
- +area('contact','시스템과 연락처','비밀번호와 주민등록번호는 적지 말고 따로 전달하세요.','예: ○○과 담당자, 내선번호')
  +'</div><div class="foot"><span></span><button class="main" data-a="view">수정 마치기</button></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div><table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}</th><td><ul>${l.flatMap(t=>t.sched.filter(r=>r.m==m&&r.t.trim()).map(r=>`<li><button class="lk" data-go="${esc(t.id)}" data-tab="sched">${esc(r.t)} <small>${esc(nm(t))}</small></button></li>`)).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
@@ -161,6 +161,7 @@ $('#v').addEventListener('focusin',e=>{if(edit&&e.target.matches('#v input,#v te
 $('#v').onclick=e=>{const b=e.target.closest('button,tr[data-go]');if(!b)return;const d=b.dataset,t=T();
  if(d.go)return nav(d.go,d.tab);
  if(d.t){tab=d.t;return edit?pre():draw()}
+ if(d.ed){edit=true;draw();const x=$('#f-'+d.ed);x.scrollIntoView({block:'center'});x.focus({preventScroll:true});return x.setSelectionRange(x.value.length,x.value.length)}
  if(d.dl)return download(d.dl,b);
  if(d.pick){const o=d.pick=='t'?t:t.steps[d.pick],i=document.createElement('input');i.type='file';i.multiple=true;i.onchange=()=>attach(i.files,o,t);return i.click()}
  if(d.fx){const o=[t,...t.steps].find(x=>x.files?.some(f=>f.id==d.fx)),i=o.files.findIndex(f=>f.id==d.fx),f=o.files.splice(i,1)[0];gone.add(f.id);ed();paint();pre();return toast(`‘${f.n}’ 첨부를 뺐습니다.`,'되돌리기',()=>{gone.delete(f.id);o.files.splice(i,0,f);touch(t);if(edit){paint();pre()}else draw()})}
