@@ -131,3 +131,6 @@ details .txt{max-width:88ch}
 .rtw .rb select{min-height:34px;font-size:.8125rem;padding:3px 6px;max-width:9.5rem}.rtw.sm{grid-column:2/-1}.rtw.sm .rte{min-height:7rem}.rtw.sm .rb{margin-bottom:5px}.txt .rt{white-space:normal}
 .ya{display:block;margin:6px auto 0;width:28px;min-height:28px;padding:0;border-radius:50%;font-size:1rem;line-height:1}.yf{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.yf select{flex:0 1 11rem;min-width:0}.yf input{flex:1 1 10rem;min-width:0}
 .mon li.y{display:flex;gap:6px;align-items:center;cursor:grab}.mon li.y .grip{flex:none}.mon li.y .lk{flex:1;min-width:0;text-align:left}
+.two{table-layout:fixed}.two th:first-child,.two td:first-child{width:5.2rem}.two.dt th:first-child,.two.dt td:first-child{width:10.5rem}.two th:last-child{width:auto}.two td{overflow-wrap:anywhere}
+@media(max-width:700px){.two th:first-child,.two td:first-child{width:4.2rem}.two.dt th:first-child,.two.dt td:first-child{width:8.4rem}}
+.pl.mo button{grid-template-columns:3.4rem minmax(0,1fr)}.row.ms{grid-template-columns:7rem minmax(0,1fr) 40px}
