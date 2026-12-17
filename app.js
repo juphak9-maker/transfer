@@ -138,7 +138,7 @@ const xlEdit=(tb,i,j)=>{const {at,hid}=cov(tb);return `<div class="xl" data-oi="
  <div class="xs"><table class="xg" style="width:${rem(sum(tb.w)+34)}"><colgroup><col style="width:${rem(34)}">${tb.w.map(w=>`<col style="width:${rem(w)}">`).join('')}</colgroup><tr><th></th>${tb.w.map((_,c)=>`<th data-cs="${c}">${ABC(c)}<i class="cr" data-cr="${c}"></i></th>`).join('')}</tr>${tb.c.map((r,y)=>`<tr${tb.h[y]?` style="height:${rem(tb.h[y])}"`:''}><th data-rs="${y}">${y+1}<i class="rr" data-rr="${y}"></i></th>${r.map((x,c)=>{const k=y+','+c;return hid.has(k)?'':`<td data-q="${k}"${spanA(at[k])} contenteditable="plaintext-only" role="textbox" aria-label="${ABC(c)}${y+1}" class="${y<tb.hd?'hd':''}" style="text-align:${x.a||(y<tb.hd?'center':'left')}">${esc(x.t)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`};
 const xlAll=(r,i)=>`<div class="xls">${(r.tb||[]).map((tb,j)=>xlEdit(tb,i,j)).join('')}<div class="acts"><button data-xc="new" data-oi="${i}">표 추가</button>${r.t.includes('\t')?`<button class="main" data-xc="cv" data-oi="${i}">위에 붙여 넣은 표를 편집하기</button>`:''}</div></div>`;
 // 업무를 열면 설명부터 보이고, 설명이 비어 있으면 처리 절차부터 보인다
-const first=id=>S.tasks[id]?.over?.trim()?'over':'steps';
+const first=id=>'over';
 const TABS=[['over','업무 설명',()=>0],['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['plan','진행 상황과 계획',()=>0],['issue','주의할 점',()=>0]];
 const none=()=>`<p class="mut">등록된 내용이 없습니다.${canW?' ‘수정’을 눌러 적어 주세요.':''}</p>`;
 const two=(h,r)=>r.length?`<table class="kv"><thead><tr><th>${h}</th><th>내용</th></tr></thead><tbody>${r.map(([a,b])=>`<tr><td>${a}</td><td>${link(b)}</td></tr>`).join('')}</tbody></table>`:none();
