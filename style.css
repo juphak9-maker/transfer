@@ -149,3 +149,4 @@ details .txt{max-width:88ch}
 .rtw.cp .rb.tbb[hidden]{display:none}.tbb{background:var(--on);padding:6px 10px;border-radius:3px;font-size:.8125rem}
 .rte td,.rte th{position:relative}.rt table tbody[style*=fixed] td,.rt table tbody[style*=fixed] th{overflow-wrap:anywhere}
 .rt ul{margin:.25rem 0;padding-left:1.5rem;list-style:disc}.rt ul ul{list-style:circle;margin:0}.rt li{margin:.1rem 0;padding-left:.1rem}
+.rt td[data-a=l],.rt th[data-a=l]{text-align:left}.rt td[data-a=c],.rt th[data-a=c]{text-align:center}.rt td[data-a=r],.rt th[data-a=r]{text-align:right}
