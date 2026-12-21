@@ -373,7 +373,7 @@ if(ADM){const V=$('#v');let rg=null,sel=null,act=null;const ed_=()=>act&&act.isC
   back();document.execCommand('styleWithCSS',false,false);document.execCommand(k,false,v);keep()});
  V.addEventListener('input',e=>{const r=e.target.closest?.('.rte');if(r){act=r;keep()}});
  V.addEventListener('keydown',e=>{if(sel&&e.target.closest?.('.rte')&&(e.key=='Delete'||e.key=='Backspace')&&sel.isConnected){e.preventDefault();sel.remove();pick(null);keep()}else if(sel)pick(null)});
- V.addEventListener('paste',e=>{const rr=e.target.closest?.('.rte');if(!rr)return;if(/^o\d+$/.test(rr.dataset.rk)&&fromClip(e.clipboardData))return;act=rr;e.preventDefault();const x=e.clipboardData.getData('text/plain'),l=[...e.clipboardData.files].filter(isPic);if(x)document.execCommand('insertHTML',false,esc(x.replace(/\r/g,'')).replace(/\n/g,'<br>'));else if(l.length)addPics(l)});
+ V.addEventListener('paste',e=>{const rr=e.target.closest?.('.rte');if(!rr)return;if(/^o\d+$/.test(rr.dataset.rk)&&fromClip(e.clipboardData))return;act=rr;e.preventDefault();const ph=e.clipboardData.getData('text/html');if(/<h4[\s>]/i.test(ph)&&!/<table/i.test(ph)){document.execCommand('insertHTML',false,clean(ph));return}const x=e.clipboardData.getData('text/plain'),l=[...e.clipboardData.files].filter(isPic);if(x)document.execCommand('insertHTML',false,esc(x.replace(/\r/g,'')).replace(/\n/g,'<br>'));else if(l.length)addPics(l)});
  V.addEventListener('focusin',e=>{const r=e.target.closest?.('.rte');if(r){act=r;document.execCommand('defaultParagraphSeparator',false,'div')}});
  // 글꼴 고르기. 후임자 컴퓨터에 없는 글꼴이면 기본 글꼴로 보입니다
  V.addEventListener('change',async e=>{const s=e.target.closest?.('select[data-rt=fontName]');if(!s)return;act=s.closest('.rtw').querySelector('.rte');const v=s.value;
