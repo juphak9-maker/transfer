@@ -148,7 +148,7 @@ const xlUp=(r,i)=>{const a=(r.tb||[]).map((tb,j)=>tb.up?xlEdit(tb,i,j):'').join(
 const xlAll=(r,i)=>`<div class="xls">${(r.tb||[]).map((tb,j)=>tb.up?'':xlEdit(tb,i,j)).join('')}<div class="acts"><button data-xc="new" data-oi="${i}">표 추가</button>${r.t.includes('\t')?`<button class="main" data-xc="cv" data-oi="${i}">위에 붙여 넣은 표를 편집하기</button>`:''}</div></div>`;
 // 업무를 열면 설명부터 보이고, 설명이 비어 있으면 처리 절차부터 보인다
 const first=id=>'over';
-const TABS=[['over','업무 설명',()=>0],['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['issue','주의할 점',()=>0]];
+const TABS=[['over','업무 설명',()=>0],['steps','처리 절차',t=>t.steps.length],['ops',t=>t.ops.length==1?opn(t.ops[0]):'운영 현황',()=>0],['sched','일정',t=>t.sched.length],['open','남은 일',t=>t.open.length],['issue','주의할 점',()=>0],['form','필수 양식',()=>0]];
 const allRich=t=>[t.rich,t.issueR,...Object.values(t.memoR||{}),...(t.steps||[]).map(x=>x.rich),...(t.ops||[]).map(x=>x.rich),...(t.sched||[]).map(x=>x.rich),...(t.open||[]).map(x=>x.rich)].map(x=>x||'').join('');
 const rv=r=>r.rich?`<div class="rt">${clean(r.rich,1)}</div>`:link(r.t);
 const hasTab=(t,k)=>{if((t.memo?.[k]||'').trim()||t.att?.[k]?.files?.length)return true;
@@ -184,6 +184,7 @@ function body(t){
  if(tab=='ops'){const a=t.ops.filter(r=>r.t.trim()||r.tb?.some(filled));return a.length?a.map(r=>`<section class="opv"><h3>${esc(opn(r))}</h3>${tbs(r,1)}${r.rich?`<div class="rt">${clean(r.rich,1)}</div>`:sheet(r.t)}${tbs(r,0)}</section>`).join(''):none()}
  if(tab=='sched')return two('시기',t.sched.filter(r=>r.t.trim()).sort((a,b)=>MON.indexOf(a.m)-MON.indexOf(b.m)).map(r=>[esc(r.m),rv(r)]));
  if(tab=='open')return two('기한',t.open.filter(r=>r.t.trim()).map(r=>[`<span class="due">${kdw(r.d)}</span>`,rv(r)]));
+ if(tab=='form')return none();
  return t[tab].trim()?(t.issueR&&tab=='issue'?`<div class="rt">${clean(t.issueR,1)}</div>`:`<p class="txt">${link(t[tab])}</p>`):none()}
 // 폴더 위치: 한 줄에 하나. "지침: \\서버\공유\인사" 처럼 앞에 이름을 붙일 수 있다
 const FI='<svg viewBox="0 0 20 16" width="18" height="15" aria-hidden="true"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1H7l2 2.2h8.5A1.5 1.5 0 0 1 19 4.7v8.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 1 13.500z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>';
@@ -231,6 +232,7 @@ function form(){const t=T(),l=sibs(t),i=l.indexOf(t),k=kids(t).length;
  +block('open','남은 일','업무가 바뀌는 날까지 끝나지 않는 일입니다.','남은 일 추가')+note('open')+files('@open')
  +'</div><div class="frm" data-p="issue">'
  +area('issue','주의할 점','실수하기 쉬운 부분이나 자주 받는 질문을 적습니다.','예: 마감 직전에 문의가 몰리므로 …')+files('@issue')
+ +'</div><div class="frm" data-p="form">'+note('form')+files('@form')
  +'</div><div class="foot" id="efoot"></div></div><aside class="prev" id="prev"></aside></div>'}
 function year(){const now=new Date().getMonth()+1+'월',l=live();return `<div class="head"><div><p class="path">연간 일정</p><h2>연간 업무 일정</h2></div></div>${ADM?'<p class="mut">월 옆의 ＋ 버튼으로 바로 일정을 넣을 수 있습니다. 일정을 끌어서 같은 달 안의 순서를 바꿀 수 있습니다. 휴대폰에서는 일정 왼쪽의 점 표시를 끌어 주세요.</p>':''}<table class="mon">${[...MON.slice(3),...MON.slice(0,3)].map(m=>`<tr class="${m==now?'now':''}"><th>${m}${ADM?`<button class="ya" data-ya="${m}" aria-label="${m} 일정 추가" title="${m} 일정 추가">＋</button>`:''}</th><td><ul>${l.flatMap(t=>t.sched.map((r,i)=>({t,r,i}))).filter(x=>x.r.m==m&&x.r.t.trim()).map((x,n)=>({...x,n})).sort((a,b)=>(a.r.o??1e9)-(b.r.o??1e9)||a.n-b.n).map(({t,r,i})=>`<li${ADM?` class="y" data-t="${esc(t.id)}" data-i="${i}"`:''}>${ADM?'<span class="grip" aria-hidden="true"></span>':''}<button class="lk" data-go="${esc(t.id)}" data-tab="sched" title="${esc(r.t)} (${esc(nm(t))})"><span>${esc(r.t)}</span> <small>${esc(nm(t))}</small></button></li>`).join('')||'<li class="mut">-</li>'}</ul></td></tr>`).join('')}</table>`}
 function found(q){const r=[],has=s=>s.toLowerCase().includes(q.toLowerCase());
