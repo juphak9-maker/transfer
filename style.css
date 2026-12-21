@@ -151,3 +151,4 @@ details .txt{max-width:88ch}
 .rt ul{margin:.25rem 0;padding-left:1.5rem;list-style:disc}.rt ul ul{list-style:circle;margin:0}.rt li{margin:.1rem 0;padding-left:.1rem}
 .rt td[data-a=l],.rt th[data-a=l]{text-align:left}.rt td[data-a=c],.rt th[data-a=c]{text-align:center}.rt td[data-a=r],.rt th[data-a=r]{text-align:right}
 .rt td[data-f="#fff2cc"],.rt th[data-f="#fff2cc"]{background:#fff2cc;color:#1f2933}.rt td[data-f="#dbeafe"],.rt th[data-f="#dbeafe"]{background:#dbeafe;color:#1f2933}.rt td[data-f="#dcfce7"],.rt th[data-f="#dcfce7"]{background:#dcfce7;color:#1f2933}.rt td[data-f="#fde2e2"],.rt th[data-f="#fde2e2"]{background:#fde2e2;color:#1f2933}.rt td[data-f="#e5e7eb"],.rt th[data-f="#e5e7eb"]{background:#e5e7eb;color:#1f2933}
+.rte .csel{background:rgba(27,92,171,.25)!important;outline:1px solid var(--blue,#1b5dab)}.rte table{user-select:text}

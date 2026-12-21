@@ -368,7 +368,8 @@ if(ADM){const V=$('#v');let rg=null,sel=null,act=null;const ed_=()=>act&&act.isC
  const tail=e=>{if(e.lastElementChild?.tagName=='TABLE')e.insertAdjacentHTML('beforeend','<div><br></div>');if(e.firstElementChild?.tagName=='TABLE')e.insertAdjacentHTML('afterbegin','<div><br></div>')};
  const mk=h=>{const d=document.createElement(h?'th':'td');d.innerHTML='<br>';return d};
  const grid=t=>{const g=[];[...t.rows].forEach((r,y)=>{g[y]||=[];let x=0;[...r.cells].forEach(c=>{while(g[y][x])x++;for(let i=0;i<c.rowSpan;i++)for(let j=0;j<c.colSpan;j++)(g[y+i]||=[])[x+j]=c;x+=c.colSpan})});return g};
- const selCells=(t,c)=>{const z=getSelection(),g=z.rangeCount?z.getRangeAt(0):null,cs=g?[...t.querySelectorAll('td,th')].filter(x=>g.intersectsNode(x)):[];return cs.length?cs:[c]};
+ let csel=[],cdn=null;const clearSel=()=>{document.querySelectorAll('.rte .csel').forEach(x=>x.classList.remove('csel'));csel=[]};
+ const selCells=(t,c)=>{if(csel.length&&csel.every(x=>x.isConnected&&x.closest('table')==t))return csel;const z=getSelection(),g=z.rangeCount?z.getRangeAt(0):null,cs=g?[...t.querySelectorAll('td,th')].filter(x=>g.intersectsNode(x)):[];return cs.length?cs:[c]};
  const tbl=(e,k,v)=>{const c=cellOf(e);if(!c)return;const tr=c.parentElement,t=tr.closest('table'),rows=[...t.rows],ix=c.cellIndex;
   if(k=='tr+'){const n=document.createElement('tr');[...tr.cells].forEach(()=>n.append(mk(0)));tr.after(n)}
   else if(k=='tc+')rows.forEach(r=>{const x=r.cells[ix],h=r.rowIndex==0&&r.cells[0]?.tagName=='TH';x?x.after(mk(h)):r.append(mk(h))})
@@ -379,8 +380,8 @@ if(ADM){const V=$('#v');let rg=null,sel=null,act=null;const ed_=()=>act&&act.isC
   else if(k=='fl')selCells(t,c).forEach(x=>v?x.dataset.f=v:x.removeAttribute('data-f'))
   else if(k=='mg'){const g=grid(t),sc=new Set(selCells(t,c));let y0=1e9,y1=-1,x0=1e9,x1=-1;g.forEach((r,y)=>r.forEach((q,x)=>{if(sc.has(q)){y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}}));
    if(sc.size<2)toast('합칠 칸을 끌어서 두 칸 이상 고르세요.');else{const all=new Set;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)all.add(g[y][x]);let ok=true;all.forEach(q=>{g.forEach((r,y)=>r.forEach((z,x)=>{if(z==q&&(y<y0||y>y1||x<x0||x>x1))ok=false}))});
-    if(!ok)toast('이미 합쳐진 칸이 걸쳐 있어 합칠 수 없습니다. 먼저 나누어 주세요.');else{const m=g[y0][x0];[...all].filter(q=>q!=m).forEach(q=>{if(q.textContent.trim()||q.querySelector('img'))m.innerHTML=(m.textContent.trim()?m.innerHTML+'<br>':'')+q.innerHTML;q.remove()});m.colSpan=x1-x0+1;m.rowSpan=y1-y0+1;m.removeAttribute('data-cw');[...t.rows[0].cells].forEach(x=>{x.removeAttribute('data-cw');x.style.width=''})}}}
-  else if(k=='sp'){if(c.colSpan<2&&c.rowSpan<2)toast('합쳐진 칸에서 눌러 주세요.');else{const g=grid(t);let y0=-1,x0=-1,y1,x1;g.forEach((r,y)=>r.forEach((q,x)=>{if(q==c){if(y0<0){y0=y;x0=x}y1=y;x1=x}}));c.colSpan=1;c.rowSpan=1;
+    if(!ok)toast('이미 합쳐진 칸이 걸쳐 있어 합칠 수 없습니다. 먼저 나누어 주세요.');else{const m=g[y0][x0];[...all].filter(q=>q!=m).forEach(q=>{if(q.textContent.trim()||q.querySelector('img'))m.innerHTML=(m.textContent.trim()?m.innerHTML+'<br>':'')+q.innerHTML;q.remove()});clearSel();m.colSpan=x1-x0+1;m.rowSpan=y1-y0+1;m.removeAttribute('data-cw');[...t.rows[0].cells].forEach(x=>{x.removeAttribute('data-cw');x.style.width=''})}}}
+  else if(k=='sp'){clearSel();if(c.colSpan<2&&c.rowSpan<2)toast('합쳐진 칸에서 눌러 주세요.');else{const g=grid(t);let y0=-1,x0=-1,y1,x1;g.forEach((r,y)=>r.forEach((q,x)=>{if(q==c){if(y0<0){y0=y;x0=x}y1=y;x1=x}}));c.colSpan=1;c.rowSpan=1;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(y==y0&&x==x0)continue;const n=document.createElement(c.tagName.toLowerCase());n.innerHTML='<br>';const row=t.rows[y];let nx=null;for(let q=x+1;q<(g[y]||[]).length;q++){const z=g[y][q];if(z&&z!=c&&z.parentElement==row){nx=z;break}}nx?nx.before(n):row.append(n)}}}
   else if(k=='tdel')t.remove();
   else if(k=='tmu'||k=='tmd'){hoist(e);let top=t;while(top.parentElement&&top.parentElement!=e)top=top.parentElement;const o=k=='tmu'?top.previousElementSibling:top.nextElementSibling;if(o){k=='tmu'?o.before(top):o.after(top)}else toast(k=='tmu'?'이미 맨 위입니다.':'이미 맨 아래입니다.')}
@@ -416,6 +417,14 @@ if(ADM){const V=$('#v');let rg=null,sel=null,act=null;const ed_=()=>act&&act.isC
   const t=e.target.closest?.('.rte td,.rte th');if(t)t.style.cursor=edge(e)?'col-resize':''});
  V.addEventListener('pointerdown',e=>{const g=edge(e);if(!g)return;e.preventDefault();const w=g.f.map(x=>x.getBoundingClientRect().width);cd={...g,x:e.clientX,w,tot:w.reduce((p,q)=>p+q,0),i:g.f.indexOf(g.c)};act=g.c.closest('.rte');V.setPointerCapture?.(e.pointerId)});
  const cdEnd=()=>{if(!cd)return;const e0=cd.c.closest('.rte');cd=null;if(e0){act=e0;keep()}};
+ const cellAt=e=>e.target.closest?.('.rte td,.rte th');
+ V.addEventListener('pointerdown',e=>{if(e.button!=0||edge(e)||!e.target.closest?.('.rte'))return;const c=cellAt(e);clearSel();cdn=c?{c,t:c.closest('table'),moved:false}:null},true);
+ V.addEventListener('pointermove',e=>{if(!cdn||!(e.buttons&1))return;const c=cellAt(e);if(!c||c.closest('table')!=cdn.t||(c==cdn.c&&!cdn.moved))return;cdn.moved=true;getSelection().removeAllRanges();clearSel();const g=grid(cdn.t);let y0=1e9,y1=-1,x0=1e9,x1=-1;g.forEach((r,y)=>r.forEach((q,x)=>{if(q==cdn.c||q==c){y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}}));
+  for(let k=1;k;){k=0;const set=new Set;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set.add(g[y][x]);set.forEach(q=>g.forEach((r,y)=>r.forEach((z,x)=>{if(z==q){if(y<y0){y0=y;k=1}if(y>y1){y1=y;k=1}if(x<x0){x0=x;k=1}if(x>x1){x1=x;k=1}}})))}
+  const set=new Set;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set.add(g[y][x]);csel=[...set];csel.forEach(x=>x.classList.add('csel'))});
+ const dnEnd=()=>{if(cdn?.moved&&csel.length){const g=document.createRange();g.selectNodeContents(cdn.c);g.collapse(true);const z=getSelection();z.removeAllRanges();z.addRange(g);act=cdn.c.closest('.rte')}cdn=null};
+ V.addEventListener('pointerup',dnEnd);V.addEventListener('pointercancel',dnEnd);
+ V.addEventListener('keydown',e=>{if(csel.length&&!e.ctrlKey&&!e.metaKey)clearSel()},true);
  V.addEventListener('pointerup',cdEnd);V.addEventListener('pointercancel',cdEnd);
  V.addEventListener('focusin',e=>{const r=e.target.closest?.('.rte');if(r){act=r;document.execCommand('defaultParagraphSeparator',false,'div')}});
  // 글꼴 고르기. 후임자 컴퓨터에 없는 글꼴이면 기본 글꼴로 보입니다
