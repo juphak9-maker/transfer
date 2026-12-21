@@ -143,3 +143,7 @@ details .txt{max-width:88ch}
 .clip{flex:none;vertical-align:-2px;margin-right:6px;color:var(--mut)}.fl>button:first-child{display:flex;align-items:center}.fl .clip+b{margin-right:4px}
 .af{margin-top:16px;padding:10px 12px 4px;border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:3px;background:var(--th)}.ah{display:flex;align-items:center;font-size:.8125rem;font-weight:700;color:var(--blue);margin-bottom:6px}.ah .clip{color:var(--blue)}.af .fls{margin-top:0}.af .fl{background:var(--field)}
 .ah2{display:flex;align-items:center}.ah2 .clip{color:var(--blue);width:17px;height:17px}
+
+.rt table{display:block;max-width:100%;overflow-x:auto;margin:.7rem 0;border-collapse:collapse;font-size:.95em}.rt table tbody{display:table;width:100%}
+.rt td,.rt th{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left;min-width:3.2em}.rt th{background:var(--on);font-weight:700}.rte td,.rte th{min-height:1.6em}
+.rtw.cp .rb.tbb[hidden]{display:none}.tbb{background:var(--on);padding:6px 10px;border-radius:3px;font-size:.8125rem}
