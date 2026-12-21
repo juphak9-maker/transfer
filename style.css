@@ -148,3 +148,4 @@ details .txt{max-width:88ch}
 .rt td,.rt th{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:left;min-width:3.2em}.rt th{background:var(--on);font-weight:700}.rte td,.rte th{min-height:1.6em}
 .rtw.cp .rb.tbb[hidden]{display:none}.tbb{background:var(--on);padding:6px 10px;border-radius:3px;font-size:.8125rem}
 .rte td,.rte th{position:relative}.rt table tbody[style*=fixed] td,.rt table tbody[style*=fixed] th{overflow-wrap:anywhere}
+.rt ul{margin:.25rem 0;padding-left:1.5rem;list-style:disc}.rt ul ul{list-style:circle;margin:0}.rt li{margin:.1rem 0;padding-left:.1rem}
